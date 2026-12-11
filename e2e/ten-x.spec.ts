@@ -129,6 +129,12 @@ test('anomalous processing batch needs a variance reason before it saves', async
   await expect(page.locator('text=Recount after scale battery change').first()).toBeAttached();
 });
 
+test('landing renders immediately while the session check is slow', async ({ page }) => {
+  await stubApiWithUser(page, ADMIN_USER, { meDelayMs: 6000 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Botanical care/i })).toBeVisible({ timeout: 4000 });
+});
+
 test('owner daily update is visible on the Today workspace', async ({ page }) => {
   await stubApiWithUser(page, ADMIN_USER);
   await loginViaUi(page, 'AKU-ADMIN');

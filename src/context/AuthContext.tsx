@@ -29,11 +29,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    apiFetch('/api/auth/me').then(async response => {
+    // The first session check must never trigger a refresh retry and must
+    // never hang the opening screen. A cold serverless database connection
+    // can take several seconds, so the check times out and the public
+    // landing page renders without waiting for session state.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    apiFetch('/api/auth/me', { signal: controller.signal }, false).then(async response => {
       if (!active) return;
       if (response.ok) setUser((await response.json() as { user: UserClaims }).user);
-    }).catch(() => {}).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    }).catch(() => {}).finally(() => { if (active) setLoading(false); clearTimeout(timer); });
+    return () => { active = false; controller.abort(); clearTimeout(timer); };
   }, []);
 
   const login = useCallback(async (staffId: string, pin: string) => {

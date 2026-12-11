@@ -35,11 +35,14 @@ const SEED_CATALOGUE = {
   ].map(([name, variant, sku]) => ({ id: sku, name, variant, sku, gtin: '', price: 0, cost: 0, reorder: 0 })),
 };
 
-export async function stubApiWithUser(page: Page, user: StubUser) {
+export async function stubApiWithUser(page: Page, user: StubUser, options: { meDelayMs?: number } = {}) {
   let loggedIn = false;
   let serverCatalogue: unknown = SEED_CATALOGUE;
   await page.route('**/api/**', async (route: Route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/me' && options.meDelayMs) {
+      await new Promise(resolve => setTimeout(resolve, options.meDelayMs));
+    }
     if (path === '/api/auth/me') {
       return route.fulfill({
         status: loggedIn ? 200 : 401,

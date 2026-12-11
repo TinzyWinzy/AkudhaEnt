@@ -6,11 +6,28 @@ Recorded on 11 December 2026 from the factory visit findings supplied by the own
 
 | Person | Akudha role | What they do in the system | What they cannot do |
 |---|---|---|---|
-| Elvis | Processing administrator with his own staff ID and PIN | Records mixer and packaging batches, checks inventory and labels, reviews sourcing weights for reconciliation | Cannot create sourcing records, cannot see harvester payouts, cannot create vendor consignments or see vendor money fields |
+| Elvis | Processing administrator with his own staff ID and PIN | Records the mixer and packing counts reported by the floor teams on the factory device, checks inventory and labels, reviews sourcing weights for reconciliation | Cannot create sourcing records, cannot see harvester payouts, cannot create vendor consignments or see vendor money fields |
 | Tendai | Super administrator with a separate staff ID and PIN | Reviews the Today owner daily update, the ops queue, print history and reconciliation, and manages staff accounts | Nothing is blocked by role, so discipline matters and Tendai should review rather than record daily entries |
 | Factory workers | No shared login | Their physical work is recorded by Elvis as completed counts | Cannot use Elvis PIN, because a shared PIN destroys accountability for every record entered under it |
 
 The segregation above already existed in the permission model and is enforced again on the server sync route, where a processing admin token can only synchronise processing records, a field coordinator token can only synchronise harvest records in the assigned region, and a distribution manager token can only synchronise consignments for the assigned hub. Staff accounts for Elvis and Tendai should be created by an administrator through the staff access panel, with individual PINs that are never shared in chat or written on the factory wall.
+
+## Operating reality confirmed by Tendai on 11 December 2026
+
+| Area | Confirmed reality | Control implication |
+|---|---|---|
+| Supply | Suppliers are spread across Zimbabwe and deliveries fluctuate. Replenishment is triggered by gaps appearing in the storage area rather than by a fixed schedule | Bag stock level in the system becomes the reorder signal, so the storage gap should appear as a low bag balance before it appears as an empty floor space |
+| Intake weighing | Anyone assigned on the day weighs and records arrivals | The recorder changes by day, so the signed in device user remains the accountable record holder and the daily update shows whose totals moved |
+| Mixers | Denzil, Watmore, Tatenda and Kuda run the mixers | Yield variance reasons should be attributable to a mixer shift pattern Tendai can review over time |
+| Packing machines | Joe and Ivan run the packing machines and Elvis does not | Elvis records counts reported by the packing team rather than operating the machines himself, which keeps recording and production as separate hands |
+| Hand packing | The ladies do the packing work after the machines | Finished unit counts originate from the packing team and enter the system through Elvis at the factory device |
+| Finished storage check in | There is no definite system for checking finished product into storage and anyone can order finished product after packing | This is the largest open control gap. A check in record with a named checker and counter is needed before dispatch balances can be trusted |
+| Sales money | Sales are paid to Ivan and Tendai. Cash can be handled by either, Tendai is paid when he delivers stock himself, and transfers go to Tendai | Transfer sales already land with the owner. Cash held by Ivan needs same day recording and handover discipline because cash leaves no system trail by itself |
+| Delivery and checking | Tendai delivers stock and does the checking himself | Delivery confirmation by the owner is a strong control, provided dispatched units in the system match what Tendai loaded |
+| Existing records | Inventory records stock received and a sales record kept on a phone, described as records kept on the phone | Opening balances for the system should come from that phone sales record totals at cutover, captured as counted opening stock rather than edited history |
+| Acceptable loss | A 3 percent loss is acceptable | Weekly physical count variance beyond 3 percent should flag for owner review. Whether the same 3 percent should tighten the per batch yield band is a decision for Tendai, because normal batch variation may exceed it |
+| Physical counts | No one currently counts physical stock on a routine | A weekly count pair needs to be assigned, ideally Elvis with a second person, comparing against the owner update balances |
+| Daily update timing | The update follows the sales record rather than a fixed clock time | Elvis sends the copied owner update after the day sales record is complete |
 
 ## Physical flow mapped to system records
 

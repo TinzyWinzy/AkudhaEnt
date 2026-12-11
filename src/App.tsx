@@ -190,7 +190,7 @@ export default function App() {
     navigate('/', true);
   }, [logout, navigate]);
 
-  if (authLoading) {
+  if (authLoading && pathname !== '/') {
     return <div className="grid min-h-screen place-items-center bg-canvas px-6"><div className="text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-feature bg-ink text-brand-soft"><Leaf className="h-7 w-7" /></span><p className="mt-4 font-display text-xl font-semibold text-ink">Opening Akudha…</p></div></div>;
   }
 
