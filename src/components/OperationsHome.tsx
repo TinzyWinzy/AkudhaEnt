@@ -2,6 +2,8 @@ import { AlertTriangle, ArrowRight, Boxes, CheckCircle2, ClipboardList, Factory,
 import { Role, type UserClaims } from '../types/auth';
 import { APP_ROUTE_PATH, type AppRoute } from '../lib/appRoutes';
 import { OpsQueuePanel } from './OpsQueuePanel';
+import { OwnerDailyDigest } from './OwnerDailyDigest';
+import type { HarvesterRecord, OutboundConsignment, ProcessingBatch } from '../types';
 
 interface Metrics {
   rawPulpStockKg: number;
@@ -15,6 +17,9 @@ interface OperationsHomeProps {
   pendingCount: number;
   isOnline: boolean;
   metrics: Metrics;
+  harvests: HarvesterRecord[];
+  batches: ProcessingBatch[];
+  consignments: OutboundConsignment[];
   onNavigate: (path: string) => void;
 }
 
@@ -25,7 +30,7 @@ const actions: Array<{ route: AppRoute; label: string; detail: string; icon: typ
   { route: 'distribute', label: 'Manage distribution', detail: 'Dispatch stock and record returns', icon: Truck, roles: [Role.PROCESSING_ADMIN, Role.DISTRIBUTION_MANAGER, Role.SUPER_ADMIN] },
 ];
 
-export function OperationsHome({ user, pendingCount, isOnline, metrics, onNavigate }: OperationsHomeProps) {
+export function OperationsHome({ user, pendingCount, isOnline, metrics, harvests, batches, consignments, onNavigate }: OperationsHomeProps) {
   const firstName = user.name.split(/\s+/, 1)[0];
   const visibleActions = actions.filter(item => item.roles.includes(user.role));
   return <div className="space-y-8">
@@ -52,5 +57,7 @@ export function OperationsHome({ user, pendingCount, isOnline, metrics, onNaviga
     </section>
 
     <OpsQueuePanel />
+
+    <OwnerDailyDigest harvests={harvests} batches={batches} consignments={consignments} pendingCount={pendingCount} />
   </div>;
 }

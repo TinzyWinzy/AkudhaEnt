@@ -1,18 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Leaf } from 'lucide-react';
 import { HarvesterRecord, OutboundConsignment, ProcessingBatch, SyncPayload } from './types';
 import { HISTORICAL_BATCHES, HISTORICAL_CONSIGNMENTS, HISTORICAL_HARVESTS } from './initialData';
 import { LOCALSTORAGE_KEYS } from './constants';
 import { useIndexedDbCache, useInventory, useLogging } from './hooks';
-import { AppShell, DashboardCards, DistributionPanel, LandingPage, OperationsHome, OperationsPage, ProcessingPanel, RegionalAnalytics, SourcingPanel } from './components';
-import { InventoryPanel } from './components/InventoryPanel';
+import { AppShell } from './components/AppShell';
+import { DashboardCards } from './components/DashboardCards';
+import { OperationsHome } from './components/OperationsHome';
 import { LoginOverlay } from './components/auth';
 import { useAuth } from './hooks/useAuth';
 import { APP_ROUTE_PATH, canAccessRoute, defaultRouteFor, routeFromPath, type AppRoute } from './lib/appRoutes';
 import { usePathname } from './hooks/usePathname';
 import { apiFetch, readApiError } from './lib/api';
 import { useCatalogue } from './hooks/useCatalogue';
-import { OperationalTraceability } from './components/OperationalTraceability';
+
+// Route panels load on demand so the entry chunk never preloads the label
+// maker, the admin AI tools or the three ledger panels for a visitor who
+// only opens the public site. The bundle guard script enforces this.
+const LandingPage = lazy(() => import('./components/LandingPage').then(m => ({ default: m.LandingPage })));
+const InventoryPanel = lazy(() => import('./components/InventoryPanel').then(m => ({ default: m.InventoryPanel })));
+const SourcingPanel = lazy(() => import('./components/SourcingPanel').then(m => ({ default: m.SourcingPanel })));
+const ProcessingPanel = lazy(() => import('./components/ProcessingPanel').then(m => ({ default: m.ProcessingPanel })));
+const DistributionPanel = lazy(() => import('./components/DistributionPanel').then(m => ({ default: m.DistributionPanel })));
+const OperationsPage = lazy(() => import('./components/OperationsPage').then(m => ({ default: m.OperationsPage })));
+const RegionalAnalytics = lazy(() => import('./components/RegionalAnalytics').then(m => ({ default: m.RegionalAnalytics })));
+const OperationalTraceability = lazy(() => import('./components/OperationalTraceability').then(m => ({ default: m.OperationalTraceability })));
+
+function PanelFallback() {
+  return <div role="status" className="grid min-h-40 place-items-center rounded-surface border border-line bg-surface px-6 text-center"><p className="font-semibold text-ink">Loading workspace…</p><p className="mt-1 text-sm text-ink-muted">Your saved work on this device stays safe.</p></div>;
+}
 
 export default function App() {
   const { user, loading: authLoading, login, loginDemo, logout } = useAuth();
@@ -179,7 +195,7 @@ export default function App() {
   }
 
   if (pathname === '/') {
-    return <LandingPage onGetStarted={() => navigate(user ? '/app' : '/sign-in')} />;
+    return <Suspense fallback={<PanelFallback />}><LandingPage onGetStarted={() => navigate(user ? '/app' : '/sign-in')} /></Suspense>;
   }
 
   if (!user) {
@@ -199,7 +215,8 @@ export default function App() {
   const syncEverything = () => { void Promise.all([triggerSyncAll(), catalogue.syncNow(true)]); };
 
   return <AppShell user={user} route={currentRoute} isOnline={isOnline} serverAvailable={serverAvailable} syncState={shellSyncState} onNavigate={navigate} onSync={syncEverything} onLogout={handleLogout}>
-    {currentRoute === 'home' && <OperationsHome user={user} pendingCount={pendingCount} isOnline={isOnline} metrics={inventory} onNavigate={navigate} />}
+    <Suspense fallback={<PanelFallback />}>
+    {currentRoute === 'home' && <OperationsHome user={user} pendingCount={pendingCount} isOnline={isOnline} metrics={inventory} harvests={syncedHarvests} batches={syncedBatches} consignments={syncedConsignments} onNavigate={navigate} />}
 
     {operationalOverview && <div className="mb-6"><DashboardCards rawPulpStockKg={inventory.rawPulpStockKg} processedSachetsStock={inventory.processedSachetsStock} totalEthicalPayoutUSD={inventory.totalEthicalPayoutUSD} totalVendorRevenueUSD={inventory.totalVendorRevenueUSD} totalHarvestedKg={inventory.totalHarvestedKg} totalSachetsDistributed={inventory.totalSachetsDistributed} totalSachetsSold={inventory.totalSachetsSold} /></div>}
     {operationalOverview && <OperationalTraceability harvests={syncedHarvests} batches={syncedBatches} consignments={syncedConsignments} queue={offlineQueue} onNavigate={navigate} />}
@@ -209,5 +226,6 @@ export default function App() {
     {currentRoute === 'process' && <section className="rounded-feature border border-line bg-surface p-5 shadow-inset sm:p-6"><ProcessingPanel syncedBatches={syncedBatches} rawPulpStockKg={inventory.rawPulpStockKg} isOnline={isOnline} onAddBatch={record => { setSyncedBatches(previous => [record, ...previous]); queueOffline({ uuid: record.idempotent_uuid, type: 'PROCESSING', action: 'CREATE', payload: record, offline_created_at: record.offline_created_at, status: 'PENDING' }); }} onQueueOffline={queueOffline} onAddLog={addLog} /></section>}
     {currentRoute === 'distribute' && <section className="rounded-feature border border-line bg-surface p-5 shadow-inset sm:p-6"><DistributionPanel syncedConsignments={syncedConsignments} processedSachetsStock={inventory.processedSachetsStock} isOnline={isOnline} onAddConsignment={record => { setSyncedConsignments(previous => [record, ...previous]); queueOffline({ uuid: record.idempotent_uuid, type: 'CONSIGNMENT', action: 'CREATE', payload: record, offline_created_at: record.offline_created_at, status: 'PENDING' }); }} onQueueOffline={queueOffline} onAddLog={addLog} /></section>}
     {currentRoute === 'operations' && <OperationsPage offlineQueue={offlineQueue} logs={logs} onClearLogs={handleClearQueueLogs} onExport={handleExportJSON} onReset={handleResetData} onInjectDuplicate={injectDuplicatePayload} catalogue={catalogue} />}
+    </Suspense>
   </AppShell>;
 }

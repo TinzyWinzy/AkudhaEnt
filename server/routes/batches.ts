@@ -22,6 +22,7 @@ router.post('/', validateBody(processingPayloadSchema), async (req: Authenticate
       batchId: body.batch_id, inputRawWeightKg: body.raw_weight_kg,
       outputSachetCount: body.total_175ml_sachets_produced, processingDate: body.date_processed,
       operatorId: req.user!.sub,
+      varianceNote: body.variance_note,
     });
     res.status(201).json({ data: saved });
   } catch (error) {

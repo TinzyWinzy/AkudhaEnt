@@ -10,6 +10,7 @@ export interface IProcessingBatch extends Document {
   processingDate: Date;
   operatorId: string;
   wastageLossPercentage: number;
+  varianceNote?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -25,6 +26,7 @@ const ProcessingBatchSchema = new Schema<IProcessingBatch>(
     processingDate: { type: Date, required: true, default: Date.now },
     operatorId: { type: String, required: true, trim: true },
     wastageLossPercentage: { type: Number, default: 0 },
+    varianceNote: { type: String, trim: true, maxlength: 280 },
   },
   { timestamps: true }
 );

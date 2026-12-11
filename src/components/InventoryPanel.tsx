@@ -1,8 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Plus, RefreshCw, ScanLine, X } from 'lucide-react';
 import { useCatalogue } from '../hooks/useCatalogue';
 import { receiveStock, saveProduct, sellStock, today, writeOff, type Product } from '../lib/catalogue';
-import { BarcodeGenerator } from './BarcodeGenerator';
+
+// Barcode rendering and artwork export only load when the label maker opens.
+const BarcodeGenerator = lazy(() => import('./BarcodeGenerator').then(m => ({ default: m.BarcodeGenerator })));
 import './inventory.css';
 import { useAuth } from '../hooks/useAuth';
 
@@ -84,7 +86,7 @@ export function InventoryPanel({ catalogue }: InventoryPanelProps) {
       {products.map(p => { const available = stock(p.id, true); const status = available === 0 ? 'Out of stock' : isExpiring(p.id) ? 'Expiring soon' : available <= p.reorder ? 'Low stock' : 'Available'; return <button className={`stock-product ${p.id === selected?.id ? 'is-selected' : ''}`} key={p.id} onClick={() => { setSelectedId(p.id); setMobileDetail(true); setError(''); setMessage(''); }}><div><strong>{p.name}</strong><span>{p.variant} · {p.sku}</span><small>{p.price ? usd(p.price) : 'Set selling price'} <em className={`stock-badge stock-badge--${status.toLowerCase().replaceAll(' ', '-')}`}>{status}</em></small></div><div className="stock-quantity"><strong>{available}</strong><span>saleable</span></div></button>})}
     </div><div className="stock-detail">{selected ? <><button type="button" className="stock-mobile-back" onClick={() => setMobileDetail(false)}><ArrowLeft size={17} /> Products</button><div className="stock-detail-heading"><div><p className="stock-eyebrow">{selected.sku}</p><h2>{selected.name}</h2><p>{selected.variant} · {usd(selected.price)} / unit · {stock(selected.id)} on hand</p></div><button onClick={() => setEditor({ ...selected })}>Edit product</button></div>
       <div className="stock-actions" aria-label="Inventory actions">{(['receive', 'sale', 'waste', 'labels'] as const).map(a => <button key={a} aria-pressed={action === a} onClick={() => { setAction(a); setError(''); setMessage(''); }}>{({ receive: 'Receive stock', sale: 'Record sale', waste: 'Write off', labels: 'Label maker' })[a]}</button>)}</div>
-      {action === 'labels' ? <BarcodeGenerator product={selected} batches={batches} /> : <form key={`${action}-${selected.id}`} onSubmit={submitStock} className="stock-form">
+      {action === 'labels' ? <Suspense fallback={<p role="status" className="stock-empty">Loading label maker…</p>}><BarcodeGenerator product={selected} batches={batches} /></Suspense> : <form key={`${action}-${selected.id}`} onSubmit={submitStock} className="stock-form">
         <p>{action === 'receive' ? 'Add a new batch with its expiry date.' : action === 'sale' ? 'Stock is allocated from the earliest expiry first. Batches expiring today or earlier cannot be sold.' : 'Remove damaged, expired or missing units and record the reason.'}</p>
         <div className="stock-fields">{action === 'receive' && <><label>Batch / lot reference<input name="lot" required maxLength={60} placeholder="e.g. BAO-260925" /></label><label>Expiry date<input name="expiry" type="date" required /></label></>}
         {action === 'waste' && <label className="stock-wide">Batch<select name="batch" required><option value="">Choose batch</option>{batches.filter(b => b.quantity > 0).map(b => <option key={b.id} value={b.id}>{b.lot} · {b.quantity} units · expires {b.expiry}</option>)}</select></label>}

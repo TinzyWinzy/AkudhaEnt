@@ -37,6 +37,9 @@ export const SYNC_LATENCY_OPTIONS = [
   { value: 5000, label: '5.0s (Sat link)' },
 ] as const;
 
+export const BAG_WEIGHT_KG = 50;
+export const BAG_VARIANCE_TOLERANCE_PERCENT = 5;
+
 export const VAULT_BASELINE_RAW_PULP_KG = 400.0;
 export const VAULT_BASELINE_SACHETS = 250;
 

@@ -27,11 +27,11 @@ router.post('/', validateBody(syncPayloadsSchema), async (req: AuthenticatedRequ
       if (item.type === 'HARVEST') {
         if (await HarvesterSourcingModel.exists({ organizationId, syncId: item.uuid })) { results.push({ uuid: item.uuid, status: 'duplicate' }); continue; }
         const p = item.payload;
-        await HarvesterSourcingModel.create({ organizationId, actorId: user.sub, harvesterId: p.harvester_id, name: p.harvester_name, region: p.region, phone: '', weightKg: p.raw_weight_kg, qualityGrade: p.quality_grade, payoutUsd: p.payout_amount_usd, offlineCreatedAt: p.offline_created_at, syncId: item.uuid });
+        await HarvesterSourcingModel.create({ organizationId, actorId: user.sub, harvesterId: p.harvester_id, name: p.harvester_name, region: p.region, phone: '', weightKg: p.raw_weight_kg, bagCount: p.bag_count, qualityGrade: p.quality_grade, payoutUsd: p.payout_amount_usd, offlineCreatedAt: p.offline_created_at, syncId: item.uuid });
       } else if (item.type === 'PROCESSING') {
         if (await ProcessingBatchModel.exists({ organizationId, syncId: item.uuid })) { results.push({ uuid: item.uuid, status: 'duplicate' }); continue; }
         const p = item.payload;
-        await ProcessingBatchModel.create({ organizationId, actorId: user.sub, syncId: item.uuid, batchId: p.batch_id, inputRawWeightKg: p.raw_weight_kg, outputSachetCount: p.total_175ml_sachets_produced, processingDate: p.date_processed, operatorId: user.sub });
+        await ProcessingBatchModel.create({ organizationId, actorId: user.sub, syncId: item.uuid, batchId: p.batch_id, inputRawWeightKg: p.raw_weight_kg, outputSachetCount: p.total_175ml_sachets_produced, processingDate: p.date_processed, operatorId: user.sub, varianceNote: p.variance_note });
       } else {
         if (await VendorDispatchModel.exists({ organizationId, syncId: item.uuid })) { results.push({ uuid: item.uuid, status: 'duplicate' }); continue; }
         const p = item.payload;

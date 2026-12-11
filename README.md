@@ -97,7 +97,11 @@ npx vercel env run -e production -- npm run migrate:gtin-index
 | `npm run dev:server` | Express development server |
 | `npm run dev:all` | Frontend and API together |
 | `npm run lint` | TypeScript type check |
+| `npm run verify` | Type check, unit tests, production build and bundle budget in one gate |
+| `npm run check:bundle` | Fail if entry JavaScript preloads exceed 360 KB or route only vendors return |
 | `npm test` | Unit and integration suite |
+| `npm run test:e2e` | Playwright browser suite on desktop 1440 px and phone 390 px projects |
+| `npm run screenshots` | Capture landing, operations and inventory screenshots from the production preview into test-results/10x |
 | `npm run build` | Production frontend bundle |
 | `npm run verify:db` | Verify MongoDB connectivity and transaction support |
 | `npm run migrate:gtin-index` | Repair the optional-GTIN unique index after an older restore |

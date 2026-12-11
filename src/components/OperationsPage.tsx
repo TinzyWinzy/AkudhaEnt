@@ -1,7 +1,10 @@
 import { AlertTriangle, Database, Download, ShieldCheck, Trash2 } from 'lucide-react';
 import type { LogEntry } from '../hooks/useLogging';
 import type { SyncPayload } from '../types';
-import { AiInsightsPanel } from './AiInsightsPanel';
+import { lazy, Suspense } from 'react';
+
+// Decision support tools load only for administrators who open Operations.
+const AiInsightsPanel = lazy(() => import('./AiInsightsPanel').then(m => ({ default: m.AiInsightsPanel })));
 import { SyncRegistry } from './SyncRegistry';
 import { Terminal } from './Terminal';
 import { InventoryMaintenance } from './InventoryMaintenance';
@@ -35,7 +38,7 @@ export function OperationsPage({ offlineQueue, logs, onClearLogs, onExport, onRe
 
     <section aria-labelledby="sync-title"><div className="mb-4"><h2 id="sync-title" className="font-display text-2xl font-semibold">Synchronization and activity</h2><p className="mt-1 text-sm text-ink-muted">Detailed records for diagnosing delayed or failed work.</p></div><div className="grid gap-5 xl:grid-cols-2"><SyncRegistry offlineQueue={offlineQueue} onClearLogs={onClearLogs} /><Terminal logs={logs} /></div></section>
 
-    <section aria-labelledby="agents-title"><div className="mb-4"><h2 id="agents-title" className="font-display text-2xl font-semibold">Decision support</h2><p className="mt-1 text-sm text-ink-muted">Optional analysis tools for administrators.</p></div><div className="rounded-surface border border-line bg-surface p-5"><AiInsightsPanel /></div></section>
+    <section aria-labelledby="agents-title"><div className="mb-4"><h2 id="agents-title" className="font-display text-2xl font-semibold">Decision support</h2><p className="mt-1 text-sm text-ink-muted">Optional analysis tools for administrators.</p></div><div className="rounded-surface border border-line bg-surface p-5"><Suspense fallback={<p role="status" className="text-sm text-ink-muted">Loading decision support…</p>}><AiInsightsPanel /></Suspense></div></section>
 
     <details className="rounded-surface border border-line bg-surface p-5"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 font-semibold"><Database className="h-5 w-5 text-brand-strong" /> Data structure reference</summary><div className="mt-4 overflow-x-auto rounded-control bg-ink p-4 font-mono text-sm leading-7 text-brand-soft"><p>HarvesterRecord: harvester, region, weight, grade, payout, idempotency ID</p><p>ProcessingBatch: batch, raw weight, output, yield, anomaly, idempotency ID</p><p>OutboundConsignment: consignment, vendor, dispatched, returned, sold, idempotency ID</p></div></details>
   </div>;

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { Eye, EyeOff, Hash, LogIn, ShieldCheck, UserCircle, X } from 'lucide-react';
 import { Role } from '../../types/auth';
 import { ZIM_REGIONS } from '../../constants';
@@ -49,9 +48,10 @@ export function LoginOverlay({ open, onLogin, onDemoLogin, onClose, onAuthentica
     onAuthenticated ? onAuthenticated() : onClose();
   };
 
-  return <AnimatePresence>{open && (
-    <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-900/80 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.section role="dialog" aria-modal="true" aria-labelledby="sign-in-title" className="w-full max-w-md overflow-hidden rounded-2xl border border-charcoal-200 bg-white shadow-2xl" initial={{ scale: .96, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: .96, y: 16 }}>
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-900/80 p-4 backdrop-blur-sm">
+      <section role="dialog" aria-modal="true" aria-labelledby="sign-in-title" className="dialog-enter w-full max-w-md overflow-hidden rounded-2xl border border-charcoal-200 bg-white shadow-2xl">
         <div className="flex items-start justify-between bg-charcoal-900 px-6 py-5 text-white">
           <div className="flex items-center gap-3"><div className="rounded-lg bg-ochre-500 p-2 text-charcoal-900"><UserCircle className="h-6 w-6" /></div><div><h2 id="sign-in-title" className="font-display text-lg font-bold">Staff sign in</h2><p className="text-xs text-charcoal-300">Use the ID and PIN assigned by your administrator</p></div></div>
           <button type="button" aria-label="Close sign in" onClick={onClose} className="text-charcoal-400 hover:text-white"><X className="h-5 w-5" /></button>
@@ -64,7 +64,7 @@ export function LoginOverlay({ open, onLogin, onDemoLogin, onClose, onAuthentica
           <button type="button" disabled={busy || staffId.length < 3 || pin.length !== 6} onClick={() => void submit()} className="flex w-full items-center justify-center gap-2 rounded-lg bg-charcoal-900 py-3 text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-ochre-500 hover:text-charcoal-900 disabled:opacity-50"><LogIn className="h-4 w-4" />{busy ? 'Signing in…' : 'Sign in securely'}</button>
           {import.meta.env.DEV && <div className="border-t border-charcoal-200 pt-4"><button type="button" onClick={() => setShowDemo(value => !value)} className="text-xs font-semibold text-charcoal-600 underline">{showDemo ? 'Hide local demo access' : 'Use local demo workspace'}</button>{showDemo && <div className="mt-3 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="text-xs text-amber-900">Development only. This mode is excluded from production builds and cannot access protected APIs.</p><label className="block text-xs font-semibold">Demo role<select value={selectedRole} onChange={event => setSelectedRole(event.target.value as Role)} className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm">{ROLE_OPTIONS.map(item => <option key={item.role} value={item.role}>{item.label}</option>)}</select></label>{selectedRole === Role.FIELD_COORDINATOR && <label className="block text-xs font-semibold">Region<select value={selectedRegion} onChange={event => setSelectedRegion(event.target.value)} className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm">{ZIM_REGIONS.map(region => <option key={region}>{region}</option>)}</select></label>}<button type="button" onClick={enterDemo} className="w-full rounded-lg border border-amber-400 bg-white py-2 text-xs font-bold uppercase text-amber-900">Continue locally</button></div>}</div>}
         </div>
-      </motion.section>
-    </motion.div>
-  )}</AnimatePresence>;
+      </section>
+    </div>
+  );
 }

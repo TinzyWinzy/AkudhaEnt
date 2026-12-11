@@ -27,7 +27,7 @@ router.post('/', validateBody(harvestPayloadSchema), async (req: AuthenticatedRe
     const saved = await HarvesterSourcingModel.create({
       organizationId: req.user!.organizationId, actorId: req.user!.sub,
       harvesterId: body.harvester_id, name: body.harvester_name, region: body.region, phone: '',
-      weightKg: body.raw_weight_kg, qualityGrade: body.quality_grade, payoutUsd: body.payout_amount_usd,
+      weightKg: body.raw_weight_kg, bagCount: body.bag_count, qualityGrade: body.quality_grade, payoutUsd: body.payout_amount_usd,
       offlineCreatedAt: body.offline_created_at, syncId: body.idempotent_uuid,
     });
     res.status(201).json({ data: saved, idempotent: true });

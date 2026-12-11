@@ -8,6 +8,7 @@ export interface IHarvesterSourcing extends Document {
   region: 'Chimanimani' | 'Mudzi' | 'Binga' | 'Mt Darwin' | 'Chiredzi';
   phone: string;
   weightKg: number;
+  bagCount?: number;
   qualityGrade: 'A' | 'B' | 'C';
   payoutUsd: number;
   offlineCreatedAt: Date;
@@ -29,6 +30,7 @@ const SourcingTransactionSchema = new Schema<IHarvesterSourcing>(
     },
     phone: { type: String, required: true },
     weightKg: { type: Number, required: true, min: 0.1 },
+    bagCount: { type: Number, min: 0 },
     qualityGrade: { type: String, required: true, enum: ['A', 'B', 'C'] },
     payoutUsd: { type: Number, required: true },
     offlineCreatedAt: { type: Date, required: true, default: Date.now },

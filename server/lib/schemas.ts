@@ -8,6 +8,7 @@ export const harvestPayloadSchema = z.object({
   harvester_name: z.string().trim().min(1).max(120),
   region: z.enum(['Chimanimani', 'Mudzi', 'Binga', 'Mt Darwin', 'Chiredzi']),
   raw_weight_kg: z.number().positive().max(1_000_000),
+  bag_count: z.number().int().nonnegative().max(1_000_000).optional(),
   quality_grade: z.enum(['A', 'B', 'C']),
   payout_amount_usd: z.number().nonnegative().max(1_000_000_000),
   idempotent_uuid: id,
@@ -26,7 +27,14 @@ export const processingPayloadSchema = z.object({
   yield_ratio: z.number().nonnegative().optional(),
   is_anomalous: z.boolean().optional(),
   waste_percentage: z.number().nonnegative().max(100).optional(),
-}).strict();
+  variance_note: z.string().trim().min(1).max(280).optional(),
+}).strict().refine(value => {
+  // Server recomputes the yield band from the recorded weights instead of
+  // trusting the client flags, so an anomalous batch cannot skip its reason.
+  const ratio = value.total_175ml_sachets_produced / value.raw_weight_kg;
+  const anomalous = ratio < 8.5 || ratio > 11.5;
+  return !anomalous || (value.variance_note?.trim().length ?? 0) >= 8;
+}, { message: 'A variance reason of at least 8 characters is required when yield is outside the normal range', path: ['variance_note'] });
 
 export const consignmentPayloadSchema = z.object({
   consignment_id: id,

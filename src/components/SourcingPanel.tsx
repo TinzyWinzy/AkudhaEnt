@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Plus, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { HarvesterRecord, SyncPayload, QualityGrade } from '../types';
 import { INITIAL_HARVESTERS } from '../initialData';
-import { ZIM_REGIONS, ETHICAL_BASE_PRICES } from '../constants';
+import { BAG_WEIGHT_KG, ZIM_REGIONS, ETHICAL_BASE_PRICES } from '../constants';
 import { validateEthicalPayout } from '../lib/pricing';
 import { useAuth, usePermission } from '../hooks/useAuth';
 import { PermissionGate, RegionMask } from './auth/PermissionGate';
@@ -23,6 +23,7 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
   const [harvesterId, setHarvesterId] = useState('H-001');
   const [region, setRegion] = useState(user?.region ?? 'Chimanimani');
   const [weight, setWeight] = useState('45.0');
+  const [bagCount, setBagCount] = useState('');
   const [grade, setGrade] = useState<QualityGrade>(QualityGrade.A);
   const [payout, setPayout] = useState('67.50');
   const [autoPrice, setAutoPrice] = useState(true);
@@ -62,6 +63,11 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
       setFormError('Raw weight must be greater than 0 kg.');
       return;
     }
+    const bags = bagCount.trim() === '' ? undefined : Number(bagCount);
+    if (bags !== undefined && (!Number.isInteger(bags) || bags < 0)) {
+      setFormError('Bag count must be a whole number of bags.');
+      return;
+    }
 
     const { valid, deficit, minimumRequired } = validateEthicalPayout(w, grade, p);
     if (!valid) {
@@ -75,6 +81,7 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
       harvester_name: harvester?.name || 'Unknown',
       region,
       raw_weight_kg: w,
+      ...(bags ? { bag_count: bags } : {}),
       quality_grade: grade,
       payout_amount_usd: p,
       idempotent_uuid: `harv_${Math.random().toString(36).substring(2, 11)}_${Date.now()}`,
@@ -98,6 +105,7 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
     }
 
     setWeight('0');
+    setBagCount('');
     setPayout('0.00');
     onAddLog(`Inbound Sourced: Successfully recorded ${w} kg harvested in ${region}.`, 'success');
   };
@@ -153,8 +161,18 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
             </div>
             <div>
               <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Raw Sourced Weight (KG) *</label>
-              <input type="number" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)}
+              <input type="number" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} aria-label="Raw sourced weight in kilograms"
                 className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Bags Received (50 kg bags)</label>
+              <input type="number" step="1" min="0" value={bagCount} onChange={(e) => setBagCount(e.target.value)} aria-label="Bags received" placeholder="e.g. 4"
+                className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" aria-describedby="bag-check-hint" />
+              {Number(bagCount) > 0 && (
+                <p id="bag-check-hint" className="mt-1 text-xs text-charcoal-600">
+                  {bagCount} bags expect {(Number(bagCount) * BAG_WEIGHT_KG).toFixed(0)} kg. Recorded variance {(((parseFloat(weight) || 0) - Number(bagCount) * BAG_WEIGHT_KG)).toFixed(1)} kg.
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Quality Grade *</label>
@@ -223,7 +241,7 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
           <h4 className="font-display font-semibold text-charcoal-900">Recent harvests</h4>
           <span className="text-slate-500 text-sm">{syncedHarvests.length} records</span>
         </div>
-        <div className="ops-mobile-records" aria-label="Recent harvest records">{syncedHarvests.map(h => <RegionMask key={h.idempotent_uuid} recordRegion={h.region}><article className="ops-record-card"><div className="ops-record-card__top"><strong>{h.idempotent_uuid.substring(0, 8).toUpperCase()}</strong><span className={h.is_synced ? 'is-saved' : 'is-pending'}>{h.is_synced ? 'Saved' : 'Waiting to sync'}</span></div><dl><div><dt>Harvester</dt><dd>{h.harvester_name}</dd></div><div><dt>Region</dt><dd>{h.region}</dd></div><div><dt>Weight</dt><dd>{h.raw_weight_kg.toFixed(1)} kg</dd></div><div><dt>Quality</dt><dd>Grade {h.quality_grade}</dd></div><PermissionGate panel="sourcing" field="payout_amount_usd"><div><dt>Payout</dt><dd>${h.payout_amount_usd.toFixed(2)}</dd></div></PermissionGate><div><dt>Recorded</dt><dd>{new Date(h.offline_created_at).toLocaleDateString()}</dd></div></dl></article></RegionMask>)}</div>
+        <div className="ops-mobile-records" aria-label="Recent harvest records">{syncedHarvests.map(h => <RegionMask key={h.idempotent_uuid} recordRegion={h.region}><article className="ops-record-card"><div className="ops-record-card__top"><strong>{h.idempotent_uuid.substring(0, 8).toUpperCase()}</strong><span className={h.is_synced ? 'is-saved' : 'is-pending'}>{h.is_synced ? 'Saved' : 'Waiting to sync'}</span></div><dl><div><dt>Harvester</dt><dd>{h.harvester_name}</dd></div><div><dt>Region</dt><dd>{h.region}</dd></div><div><dt>Weight</dt><dd>{h.raw_weight_kg.toFixed(1)} kg</dd></div>{h.bag_count ? <div><dt>Bags</dt><dd>{h.bag_count} bags</dd></div> : null}<div><dt>Quality</dt><dd>Grade {h.quality_grade}</dd></div><PermissionGate panel="sourcing" field="payout_amount_usd"><div><dt>Payout</dt><dd>${h.payout_amount_usd.toFixed(2)}</dd></div></PermissionGate><div><dt>Recorded</dt><dd>{new Date(h.offline_created_at).toLocaleDateString()}</dd></div></dl></article></RegionMask>)}</div>
         <div className="ops-desktop-table overflow-x-auto rounded-lg border border-charcoal-200">
           <table className="w-full text-left text-xs">
             <thead className="bg-charcoal-50 text-charcoal-900 uppercase font-mono tracking-widest text-[10px]">
@@ -232,6 +250,7 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
                 <th className="px-4 py-3">Harvester</th>
                 <th className="px-4 py-3">Region</th>
                 <th className="px-4 py-3">Weight</th>
+                <th className="px-4 py-3">Bags</th>
                 <th className="px-4 py-3">Grade</th>
                 <th className="px-4 py-3">Payout</th>
                 <th className="px-4 py-3">Status</th>
@@ -245,6 +264,7 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
                     <td className="px-4 py-3 font-medium text-charcoal-900">{h.harvester_name}</td>
                     <td className="px-4 py-3">{h.region}</td>
                     <td className="px-4 py-3 font-semibold">{h.raw_weight_kg.toFixed(1)} kg</td>
+                    <td className="px-4 py-3">{h.bag_count ? `${h.bag_count} bags` : 'Not recorded'}</td>
                     <td className="px-4 py-3"><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${h.quality_grade === 'A' ? 'bg-amber-100 text-amber-800' : h.quality_grade === 'B' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700'}`}>Grade {h.quality_grade}</span></td>
                     <PermissionGate panel="sourcing" field="payout_amount_usd" fallback={
                       <td className="px-4 py-3 font-bold text-charcoal-300 flex items-center gap-1">

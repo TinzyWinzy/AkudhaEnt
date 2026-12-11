@@ -57,6 +57,16 @@ describe('API Integration Tests', () => {
       expect(res.status).toBe(403);
     });
 
+    it('accepts a whole bag count for 50 kg bags', async () => {
+      const res = await request(app).post('/api/harvests').set('X-Akudha-Role', 'super_admin').send({ ...validHarvest, bag_count: 4, raw_weight_kg: 200 });
+      expect(res.status).toBe(503);
+    });
+
+    it('rejects a fractional bag count', async () => {
+      const res = await request(app).post('/api/harvests').set('X-Akudha-Role', 'super_admin').send({ ...validHarvest, bag_count: 2.5 });
+      expect(res.status).toBe(400);
+    });
+
     it('rejects unknown fields', async () => {
       const res = await request(app).post('/api/harvests').set('X-Akudha-Role', 'super_admin').send({ ...validHarvest, injected: true });
       expect(res.status).toBe(400);
@@ -75,6 +85,17 @@ describe('API Integration Tests', () => {
   describe('POST /api/batches', () => {
     it('returns 503 offline when no database', async () => {
       const res = await request(app).post('/api/batches').set('X-Akudha-Role', 'processing_admin').send({ batch_id: 'B-999', raw_weight_kg: 10, total_175ml_sachets_produced: 100, date_processed: '2026-09-25', idempotent_uuid: 'batch-test-1', offline_created_at: '2026-09-25T10:00:00.000Z', is_synced: false, yield_ratio: 10, is_anomalous: false, waste_percentage: 0 });
+      expect(res.status).toBe(503);
+    });
+
+    it('rejects an anomalous yield without a variance reason', async () => {
+      const res = await request(app).post('/api/batches').set('X-Akudha-Role', 'processing_admin').send({ batch_id: 'B-998', raw_weight_kg: 10, total_175ml_sachets_produced: 50, date_processed: '2026-09-25', idempotent_uuid: 'batch-test-2', offline_created_at: '2026-09-25T10:00:00.000Z', is_synced: false, yield_ratio: 5, is_anomalous: true, waste_percentage: 50 });
+      expect(res.status).toBe(400);
+      expect(res.body.issues.some((issue: { path: string }) => issue.path === 'variance_note')).toBe(true);
+    });
+
+    it('accepts an anomalous yield when a variance reason is recorded', async () => {
+      const res = await request(app).post('/api/batches').set('X-Akudha-Role', 'processing_admin').send({ batch_id: 'B-997', raw_weight_kg: 10, total_175ml_sachets_produced: 50, date_processed: '2026-09-25', idempotent_uuid: 'batch-test-3', offline_created_at: '2026-09-25T10:00:00.000Z', is_synced: false, yield_ratio: 5, is_anomalous: true, waste_percentage: 50, variance_note: 'Mixer downtime lost part of the batch' });
       expect(res.status).toBe(503);
     });
   });

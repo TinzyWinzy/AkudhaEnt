@@ -9,6 +9,7 @@ export interface HarvesterRecord {
   harvester_name: string;
   region: string;
   raw_weight_kg: number;
+  bag_count?: number;
   quality_grade: QualityGrade;
   payout_amount_usd: number;
   idempotent_uuid: string;
@@ -27,6 +28,7 @@ export interface ProcessingBatch {
   yield_ratio: number;
   is_anomalous: boolean;
   waste_percentage: number;
+  variance_note?: string;
 }
 
 export interface OutboundConsignment {

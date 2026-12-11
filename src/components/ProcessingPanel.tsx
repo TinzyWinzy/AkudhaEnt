@@ -21,6 +21,7 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
   const { canEdit, canSee, role } = usePermission('processing');
   const [rawWeight, setRawWeight] = useState('25.0');
   const [sachetsProduced, setSachetsProduced] = useState('250');
+  const [varianceNote, setVarianceNote] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
   const yieldResult = calculateYield(parseFloat(rawWeight) || 0, parseInt(sachetsProduced) || 0);
@@ -46,6 +47,11 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
       return;
     }
 
+    if (yieldResult.isAnomalous && varianceNote.trim().length < 8) {
+      setFormError('This yield is outside the normal range. Record a reason of at least 8 characters so the owner can review the variance.');
+      return;
+    }
+
     const newBatch: ProcessingBatch = {
       batch_id: `B-${Math.floor(100 + Math.random() * 900)}`,
       raw_weight_kg: rawInput,
@@ -57,6 +63,7 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
       yield_ratio: yieldResult.ratio,
       is_anomalous: yieldResult.isAnomalous,
       waste_percentage: yieldResult.wastePercentage,
+      ...(yieldResult.isAnomalous ? { variance_note: varianceNote.trim() } : {}),
     };
 
     if (isOnline) {
@@ -82,6 +89,7 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
 
     setRawWeight('0');
     setSachetsProduced('0');
+    setVarianceNote('');
   };
 
   if (isStockOnly) {
@@ -139,13 +147,13 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Raw Material Pulp Depleted *</label>
-              <input type="number" step="0.1" value={rawWeight} onChange={(e) => setRawWeight(e.target.value)}
+              <input type="number" step="0.1" value={rawWeight} onChange={(e) => setRawWeight(e.target.value)} aria-label="Raw pulp weight in kilograms"
                 className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
               <p className="mt-1 text-[10px] text-charcoal-700">Available: <strong>{rawPulpStockKg.toFixed(1)} kg</strong></p>
             </div>
             <div>
               <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Produced 175ml Sachets *</label>
-              <input type="number" value={sachetsProduced} onChange={(e) => setSachetsProduced(e.target.value)}
+              <input type="number" value={sachetsProduced} onChange={(e) => setSachetsProduced(e.target.value)} aria-label="Produced sachets"
                 className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
               <p className="mt-1 text-[10px] text-gray-500">Target yield: <strong>{((parseFloat(rawWeight) || 0) * 10).toFixed(0)} units</strong></p>
             </div>
@@ -181,6 +189,13 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
                     </div>
                   </div>
                 </div>
+                {yieldResult.isAnomalous && (
+                  <div className="mt-3">
+                    <label htmlFor="variance-note" className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Reason for yield variance *</label>
+                    <input id="variance-note" type="text" value={varianceNote} onChange={(e) => setVarianceNote(e.target.value)} maxLength={280} placeholder="e.g. Scale battery failed during count, recount done" className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm focus:border-amber-500 focus:outline-none" aria-describedby="variance-note-hint" />
+                    <p id="variance-note-hint" className="mt-1 text-xs text-charcoal-600">Required for anomalous batches. This reason is saved with the batch for owner review.</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -195,7 +210,7 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
 
       <div className="mt-8">
         <h4 className="font-display font-semibold text-charcoal-900 mb-4">Recent processing batches</h4>
-        <div className="ops-mobile-records" aria-label="Processing batch records">{syncedBatches.map(b => <article className="ops-record-card" key={b.idempotent_uuid}><div className="ops-record-card__top"><strong>{b.batch_id}</strong><span className={b.is_synced ? 'is-saved' : 'is-pending'}>{b.is_synced ? 'Saved' : 'Waiting to sync'}</span></div><dl><div><dt>Raw pulp</dt><dd>{b.raw_weight_kg.toFixed(1)} kg</dd></div><div><dt>Output</dt><dd>{b.total_175ml_sachets_produced} sachets</dd></div><PermissionGate panel="processing" field="yield_ratio"><div><dt>Yield</dt><dd>{b.yield_ratio} / kg</dd></div></PermissionGate><div><dt>Processed</dt><dd>{b.date_processed}</dd></div></dl>{b.is_anomalous && <p className="ops-record-card__alert">Yield variance needs processing review</p>}</article>)}</div>
+        <div className="ops-mobile-records" aria-label="Processing batch records">{syncedBatches.map(b => <article className="ops-record-card" key={b.idempotent_uuid}><div className="ops-record-card__top"><strong>{b.batch_id}</strong><span className={b.is_synced ? 'is-saved' : 'is-pending'}>{b.is_synced ? 'Saved' : 'Waiting to sync'}</span></div><dl><div><dt>Raw pulp</dt><dd>{b.raw_weight_kg.toFixed(1)} kg</dd></div><div><dt>Output</dt><dd>{b.total_175ml_sachets_produced} sachets</dd></div><PermissionGate panel="processing" field="yield_ratio"><div><dt>Yield</dt><dd>{b.yield_ratio} / kg</dd></div></PermissionGate><div><dt>Processed</dt><dd>{b.date_processed}</dd></div></dl>{b.is_anomalous && <p className="ops-record-card__alert">Yield variance needs processing review{b.variance_note ? `. Reason recorded. ${b.variance_note}` : '. No reason recorded.'}</p>}</article>)}</div>
         <div className="ops-desktop-table overflow-x-auto rounded-lg border border-charcoal-200">
           <table className="w-full text-left text-xs">
             <thead className="bg-charcoal-50 text-charcoal-900 uppercase font-mono tracking-widest text-[10px]">
@@ -204,7 +219,7 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
             <tbody className="divide-y divide-charcoal-200">
               {syncedBatches.map((b, i) => (
                 <tr key={i} className="hover:bg-charcoal-50">
-                  <td className="px-4 py-3 font-mono font-semibold text-charcoal-900">{b.batch_id}</td>
+                  <td className="px-4 py-3 font-mono font-semibold text-charcoal-900">{b.batch_id}{b.variance_note && <span className="block max-w-52 whitespace-normal font-sans text-xs font-normal text-charcoal-600">{b.variance_note}</span>}</td>
                   <td className="px-4 py-3">{b.raw_weight_kg.toFixed(1)} kg</td>
                   <td className="px-4 py-3 font-bold">{b.total_175ml_sachets_produced} units</td>
                   <PermissionGate panel="processing" field="yield_ratio" fallback={<td className="px-4 py-3 text-charcoal-300"><EyeOff className="h-3 w-3 inline" /></td>}>

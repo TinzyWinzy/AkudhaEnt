@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { Reveal } from './Reveal';
 
 const products = [
   {
@@ -35,18 +35,11 @@ const products = [
   },
 ] as const;
 
-const reveal = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-60px' },
-  transition: { duration: 0.5, ease: 'easeOut' as const },
-};
-
 export function ProductRangeSection() {
   return (
     <section id="range" className="bg-brand-soft px-5 py-20 sm:px-8 sm:py-28">
       <div className="mx-auto max-w-7xl">
-        <motion.div {...reveal} className="max-w-3xl">
+        <Reveal className="max-w-3xl">
           <p className="text-sm font-bold uppercase tracking-[.16em] text-brand-strong">The Akudha range</p>
           <h2 className="mt-3 font-display text-4xl font-semibold leading-tight sm:text-5xl">
             Oils and butters from remarkable African botanicals.
@@ -54,16 +47,16 @@ export function ProductRangeSection() {
           <p className="mt-5 text-lg leading-8 text-ink-muted">
             Four distinct products for skin and hair, each with its own botanical identity and production-ready label.
           </p>
-        </motion.div>
+        </Reveal>
 
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           {products.map((product, index) => (
-            <motion.article
+            <Reveal
               key={product.name}
-              {...reveal}
-              transition={{ ...reveal.transition, delay: index * 0.06 }}
-              className="overflow-hidden rounded-feature border border-line bg-surface shadow-frost"
+              delayMs={index * 60}
+              className="h-full overflow-hidden rounded-feature border border-line bg-surface shadow-frost"
             >
+              <article className="h-full">
               <div className="bg-[#f5ecdc] p-3 sm:p-4">
                 <img
                   src={product.artwork}
@@ -85,7 +78,8 @@ export function ProductRangeSection() {
                   <p className="mt-3 leading-7 text-ink-muted">{product.note}</p>
                 </div>
               </div>
-            </motion.article>
+              </article>
+            </Reveal>
           ))}
         </div>
       </div>

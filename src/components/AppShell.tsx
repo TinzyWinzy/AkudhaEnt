@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Boxes, ChevronDown, ClipboardList, Factory, Home, Leaf, LogOut, Menu, PackageSearch, RefreshCw, Settings, Truck, X } from 'lucide-react';
+import { Boxes, ChevronDown, ClipboardList, Factory, Home, Leaf, LogOut, Menu, PackageSearch, RefreshCw, Search, Settings, Truck, X } from 'lucide-react';
 import { Role, type UserClaims } from '../types/auth';
 import { APP_ROUTE_PATH, type AppRoute } from '../lib/appRoutes';
+import { CommandPalette } from './CommandPalette';
 
 interface AppShellProps {
   user: UserClaims;
@@ -70,6 +71,7 @@ function SyncStatus({ syncState, onSync }: Pick<AppShellProps, 'syncState' | 'on
 export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout, children }: AppShellProps) {
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const destinations = destinationsFor(user);
   const mobilePrimary = destinations.length > 5 ? destinations.slice(0, 4) : destinations;
@@ -82,6 +84,17 @@ export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout,
     };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
+  }, []);
+
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(value => !value);
+      }
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
   }, []);
 
   const navigate = (item: Destination) => {
@@ -98,6 +111,11 @@ export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout,
           <span><strong className="block font-display text-lg leading-tight">Akudha Operations</strong><span className="hidden text-sm text-ink-muted sm:block">{current.description}</span></span>
         </button>
         <div className="flex items-center gap-2 sm:gap-3">
+          <button type="button" aria-expanded={paletteOpen} aria-haspopup="dialog" aria-label="Jump to workspace, Control K" onClick={() => setPaletteOpen(true)} className="flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            <Search className="h-4 w-4 text-brand-strong" aria-hidden="true" />
+            <span className="hidden md:inline">Jump to</span>
+            <kbd className="hidden rounded border border-line bg-surface-muted px-1.5 py-0.5 text-xs font-bold lg:inline">Ctrl K</kbd>
+          </button>
           <div className="hidden sm:block"><SyncStatus syncState={syncState} onSync={onSync} /></div>
           <div className="relative" ref={accountRef}>
             <button type="button" aria-expanded={accountOpen} aria-haspopup="menu" onClick={() => setAccountOpen(value => !value)} className="flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-left hover:bg-surface-muted focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brand">
@@ -139,5 +157,16 @@ export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout,
         {mobileMore.map(item => { const Icon = item.icon; return <button key={item.route} type="button" onClick={() => navigate(item)} className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left hover:bg-surface-muted"><Icon className="h-5 w-5 text-brand-strong" /><span><strong className="block">{item.label}</strong><span className="text-sm text-ink-muted">{item.description}</span></span></button>; })}
       </section>
     </div>}
+
+    {paletteOpen && <CommandPalette
+      destinations={destinations.map(item => ({ key: item.route, label: item.label, description: item.description, icon: item.icon }))}
+      currentKey={route}
+      onClose={() => setPaletteOpen(false)}
+      onSelect={key => {
+        const item = destinations.find(d => d.route === key);
+        setPaletteOpen(false);
+        if (item) navigate(item);
+      }}
+    />}
   </div>;
 }

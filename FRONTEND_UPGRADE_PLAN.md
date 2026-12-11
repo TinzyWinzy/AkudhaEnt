@@ -13,7 +13,9 @@ Frontend Release 3 was completed and deployed to production on 26 September 2026
 
 Frontend Release 4 and the range-positioning correction were deployed to production, most recently on 8 October 2026 (`dpl_57bYShTRsm7rPoUpFVkdikxj1mi5`). The public site presents Akudha as an African botanical oils and butters company, with Baobab Oil, Kalahari Melon Oil, Mongongo Oil and Mafura Butter shown as a complete range. Baobab remains a featured product supported by three project-owned campaign images generated from the supplied real-product reference. Staff access is a secondary navigation action and now uses Staff ID plus six-digit PIN. The confirmed 14 cm circumference and 5.5 cm height apply only to the Baobab 100 ml label; other product dimensions remain editable until their containers are measured. Product-range artwork is delivered through optimized WebP derivatives while the full-resolution PNG files remain available for label printing.
 
-Frontend Release 5 is next: automated browser journeys, accessibility checks, print calibration and pilot rollout.
+Frontend Release 5A was completed on 11 December 2026 as the speed and proof slice recorded in TEN_X_UPGRADE.md. Entry JavaScript preload fell from 595.1 KB to 293.6 KB through route level lazy loading and removal of the motion vendor from the public path, protected by a bundle budget guard in CI. The browser suite now covers desktop and phone projects with keyboard, permission, reduced motion, overflow and inventory receipt journeys. A shell jump menu with a Control K shortcut was added so a signed in user reaches any permitted workspace in one interaction.
+
+Frontend Release 5B is next: printer calibration with physical barcode scans and the pilot rollout with each operational role.
 
 ## Product direction
 
