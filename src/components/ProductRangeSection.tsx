@@ -57,15 +57,21 @@ export function ProductRangeSection() {
               className="h-full overflow-hidden rounded-feature border border-line bg-surface shadow-frost"
             >
               <article className="h-full">
-              <div className="bg-[#f5ecdc] p-3 sm:p-4">
-                <img
-                  src={product.artwork}
-                  alt={`${product.name} label artwork`}
-                  loading="lazy"
-                  width="1400"
-                  height="700"
-                  className="aspect-[2/1] w-full rounded-control object-cover"
-                />
+              <div className="flex justify-center bg-[#f5ecdc] p-4 sm:p-5">
+                <div className="relative h-72 w-36" role="img" aria-label={`${product.name} bottle with printed label`}>
+                  <span className="absolute inset-x-8 top-0 h-4 rounded-t-md bg-ink/75" aria-hidden="true" />
+                  <span className={`absolute inset-x-1 top-3 bottom-0 rounded-t-xl rounded-b-3xl border border-black/10 ${product.accent}`} aria-hidden="true" />
+                  <span className="absolute inset-x-4 top-12 bottom-8 overflow-hidden rounded-sm bg-white shadow-inset" aria-hidden="true">
+                    <img
+                      src={product.artwork}
+                      alt=""
+                      loading="lazy"
+                      width="1400"
+                      height="700"
+                      className="h-full w-full object-contain"
+                    />
+                  </span>
+                </div>
               </div>
               <div className="flex items-start gap-4 p-5 sm:p-6">
                 <span className={`mt-1 h-10 w-2 shrink-0 rounded-full ${product.accent}`} aria-hidden="true" />

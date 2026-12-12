@@ -179,6 +179,16 @@ test('weekly two person stock count records a variance flag', async ({ page }) =
   })).toBe(true);
 });
 
+test('product range shows rendered bottles with printed label areas', async ({ page }) => {
+  await stubApiWithUser(page, ADMIN_USER);
+  await page.goto('/');
+  const range = page.locator('#range');
+  await range.scrollIntoViewIfNeeded();
+  await expect(range.getByRole('img', { name: /bottle with printed label/i })).toHaveCount(4);
+  await expect(range.locator('img')).toHaveCount(4);
+  await expect(range.locator('img').first()).toHaveClass(/object-contain/);
+});
+
 test('mobile navigation More sheet reaches administrator operations', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-390', 'mobile navigation only exists on the phone project');
   await stubApiWithUser(page, ADMIN_USER);
