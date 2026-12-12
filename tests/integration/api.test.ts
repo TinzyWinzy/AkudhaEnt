@@ -8,7 +8,9 @@ import syncRouter from '../../server/routes/sync';
 import aiRouter from '../../server/routes/ai';
 import inventoryRouter from '../../server/routes/inventory';
 import ordersRouter from '../../server/routes/orders';
+import linkwaWebhookRouter from '../../server/routes/linkwaWebhook';
 import apiRouter from '../../server/app';
+import { createHmac } from 'node:crypto';
 import { demoAuth } from '../../server/middleware/auth';
 
 function createTestApp() {
@@ -22,6 +24,7 @@ function createTestApp() {
   app.use('/api/ai', aiRouter);
   app.use('/api/inventory', inventoryRouter);
   app.use('/api/orders', ordersRouter);
+  app.use('/api/linkwa/webhook', linkwaWebhookRouter);
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   return app;
 }
@@ -131,6 +134,29 @@ describe('API Integration Tests', () => {
     it('rejects unknown order fields', async () => {
       const res = await request(app).post('/api/orders').send({ items: [{ name: 'Baobab Oil', size: '100 ml', qty: 1 }], hacked: true });
       expect(res.status).toBe(400);
+    });
+  });
+
+  describe('Linkwa checkout and webhook', () => {
+    it('returns 503 offline when creating a payment link', async () => {
+      const res = await request(app).post('/api/orders/order-1/payment-link').send({ returnUrl: 'https://example.test' });
+      expect(res.status).toBe(503);
+    });
+
+    it('rejects a webhook with a bad signature', async () => {
+      const previous = process.env.LINKWA_WEBHOOK_SECRET;
+      process.env.LINKWA_WEBHOOK_SECRET = 'test-webhook-secret';
+      try {
+        const payload = { event: 'payment.completed', reference: 'pay-1', amount: 10, currency: 'USD' };
+        const bad = await request(app).post('/api/linkwa/webhook').set('x-linkwa-signature', 'bad').send(payload);
+        expect(bad.status).toBe(401);
+
+        const goodSignature = createHmac('sha256', 'test-webhook-secret').update(JSON.stringify(payload)).digest('hex');
+        const good = await request(app).post('/api/linkwa/webhook').set('x-linkwa-signature', goodSignature).send(payload);
+        expect(good.status).toBe(503);
+      } finally {
+        if (previous === undefined) delete process.env.LINKWA_WEBHOOK_SECRET; else process.env.LINKWA_WEBHOOK_SECRET = previous;
+      }
     });
   });
 

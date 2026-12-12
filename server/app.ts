@@ -11,6 +11,7 @@ import opsRouter from './routes/ops.js';
 import artworksRouter from './routes/artworks.js';
 import pushRouter from './routes/push.js';
 import ordersRouter from './routes/orders.js';
+import linkwaWebhookRouter from './routes/linkwaWebhook.js';
 import { env } from './config/env.js';
 import { authenticate, requireHub, requireRegion, requireRole } from './middleware/auth.js';
 import mongoose from 'mongoose';
@@ -19,6 +20,7 @@ const apiRouter = Router();
 
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/orders', ordersRouter);
+apiRouter.use('/linkwa/webhook', linkwaWebhookRouter);
 
 apiRouter.get('/health', (_req, res) => {
   res.json({

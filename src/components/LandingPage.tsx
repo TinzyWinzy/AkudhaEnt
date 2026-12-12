@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Droplets, Leaf, Mail, MapPin, Minus, Phone, Plus, ShieldCheck, ShoppingCart, Sparkles, Sprout, X } from 'lucide-react';
 import { ProductRangeSection } from './ProductRangeSection';
 import { Reveal } from './Reveal';
-import { addToCartItems, buildWhatsAppOrderUrl, cartTotalUsd, drainPendingWebsiteOrders, saveWebsiteOrder, setCartItemQty, type CartItem } from '../lib/shop';
+import { addToCartItems, buildWhatsAppOrderUrl, cartTotalUsd, createOrderPaymentLink, createWebsiteOrder, drainPendingWebsiteOrders, saveWebsiteOrder, setCartItemQty, type CartItem } from '../lib/shop';
+import { apiFetch } from '../lib/api';
 
 const CART_STORAGE_KEY = 'akudha-cart';
 function loadCart(): CartItem[] {
@@ -30,13 +31,46 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
     setSavedSignature(signature);
     void saveWebsiteOrder(cart).then(result => setOrderNote(result.orderRef ? `Saved as order ${result.orderRef}.` : result.queued ? 'Saved on this device and will send when online.' : 'Order saved.'));
   };
+  const payWithLinkwa = async () => {
+    if (paymentBusy || cart.length === 0) return;
+    setPaymentBusy(true);
+    try {
+      const order = await createWebsiteOrder(cart);
+      setSavedSignature(JSON.stringify(cart));
+      const checkoutUrl = await createOrderPaymentLink(order.id);
+      window.location.href = checkoutUrl;
+    } catch (error) {
+      setOrderNote(error instanceof Error && /being set up|not configured|unavailable/i.test(error.message) ? 'Card payments are being set up. Please finish this order on WhatsApp.' : error instanceof Error ? error.message : 'Payment could not start. Please order on WhatsApp.');
+    } finally { setPaymentBusy(false); }
+  };
+  const [paymentBusy, setPaymentBusy] = useState(false);
   useEffect(() => { void drainPendingWebsiteOrders().catch(() => 0); }, []);
+  useEffect(() => {
+    const orderRef = new URLSearchParams(window.location.search).get('order');
+    if (!orderRef) return;
+    void (async () => {
+      try {
+        const response = await apiFetch(`/api/orders/${encodeURIComponent(orderRef)}/status`);
+        const result = response.ok ? await response.json() as { status?: string } : null;
+        if (result?.status === 'paid') {
+          setCart([]);
+          setOrderNote(`Payment received for order ${orderRef}. Thank you.`);
+        } else {
+          setOrderNote(`Order ${orderRef} is saved. Payment confirmation is pending, so Akudha will confirm on WhatsApp.`);
+        }
+      } catch {
+        setOrderNote(`Order ${orderRef} is saved. Akudha will confirm your payment on WhatsApp.`);
+      }
+    })();
+  }, []);
   useEffect(() => { try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); } catch { /* cart still works in memory */ } }, [cart]);
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
   return <div className="min-h-screen overflow-hidden bg-canvas text-ink">
     <header className="absolute inset-x-0 top-0 z-20 border-b border-white/20 bg-ink/20 text-white backdrop-blur-md">
       <div className="mx-auto flex min-h-18 max-w-7xl items-center justify-between px-5 sm:px-8"><a href="#top" className="flex items-center gap-3 font-display text-xl font-semibold"><span className="grid h-10 w-10 place-items-center rounded-full bg-white/15"><Leaf className="h-5 w-5" /></span><span>Akudha Enterprises</span></a><nav className="flex items-center gap-3"><a href="#range" className="hidden min-h-11 items-center px-3 text-sm font-semibold sm:flex">Products</a><a href="#origin" className="hidden min-h-11 items-center px-3 text-sm font-semibold md:flex">Our origin</a><a href="#contact" className="hidden min-h-11 items-center px-3 text-sm font-semibold md:flex">Contact</a><button type="button" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`} className="flex min-h-11 items-center gap-2 rounded-control border border-white/40 px-3 text-sm font-semibold hover:bg-white hover:text-ink"><ShoppingCart className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Cart</span><span>({cartCount})</span></button><button type="button" onClick={onGetStarted} className="min-h-11 rounded-control border border-white/40 px-4 text-sm font-semibold hover:bg-white hover:text-ink">Staff sign in</button></nav></div>
     </header>
+
+    {orderNote && !cartOpen && <p role="status" className="bg-brand-strong px-5 py-3 text-center text-sm font-semibold text-white">{orderNote}</p>}
 
     <main id="top">
       <section className="relative min-h-[760px] bg-ink text-white"><img src="/images/baobab-oil-hero.webp" alt="Featured Akudha Baobab Oil bottle in a Zimbabwean landscape" className="absolute inset-0 h-full w-full object-cover object-[74%_center] sm:object-[65%_center]" fetchPriority="high" /><div className="absolute inset-0 bg-gradient-to-r from-[#18241d]/98 via-[#18241d]/94 to-[#18241d]/72 lg:via-[#18241d]/78 lg:to-[#18241d]/10" /><div className="relative mx-auto flex min-h-[760px] max-w-7xl items-center px-5 pt-24 sm:px-8"><Reveal className="max-w-2xl"><p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.18em]"><Sparkles className="h-4 w-4 text-[#e6b56e]" /> African botanical oils &amp; butters</p><h1 className="font-display text-5xl font-semibold leading-[.98] tracking-tight sm:text-6xl lg:text-7xl">Botanical care,<br /><span className="text-[#efc98f]">rooted in Africa.</span></h1><p className="mt-6 max-w-md text-lg leading-8 text-white/82">Akudha creates a growing range of plant oils and butters for skin and hair, celebrating Baobab, Kalahari Melon, Mongongo and Mafura.</p><div className="mt-9 flex flex-wrap gap-3"><a href="#range" className="inline-flex min-h-12 items-center gap-2 rounded-control bg-[#efc98f] px-6 font-bold text-ink hover:bg-white">Explore the range <ArrowRight className="h-4 w-4" /></a><a href="#contact" className="inline-flex min-h-12 items-center rounded-control border border-white/35 px-6 font-semibold text-white hover:bg-white/10">Contact Akudha</a></div><div className="mt-12 grid max-w-xl grid-cols-3 gap-3 border-t border-white/20 pt-5 text-sm"><span><strong className="block text-lg">4 botanicals</strong>distinct products</span><span><strong className="block text-lg">Oils &amp; butter</strong>skin and hair care</span><span><strong className="block text-lg">Zimbabwe</strong>home of Akudha</span></div></Reveal></div></section>
@@ -76,6 +110,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 ))}
               </ul>
               <button type="button" onClick={saveCurrentOrder} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-control border border-line px-5 font-bold text-ink hover:bg-surface-muted">Save order in Akudha</button>
+              <button type="button" disabled={paymentBusy} onClick={() => void payWithLinkwa()} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-control bg-ink px-5 font-bold text-white disabled:opacity-60">{paymentBusy ? 'Opening payment…' : 'Pay with Linkwa'}</button>
               <a href={buildWhatsAppOrderUrl(cart)} target="_blank" rel="noreferrer" onClick={saveCurrentOrder} className="mt-3 flex min-h-12 items-center justify-center rounded-control bg-[#075e54] px-5 font-bold text-white hover:bg-[#128c7e]">Order on WhatsApp</a>
               <p className="mt-4 flex items-center justify-between text-base font-bold text-ink"><span>Total</span><span>${cartTotalUsd(cart).toFixed(2)}</span></p>
               {orderNote && <p role="status" className="mt-3 text-sm leading-6 text-status-success">{orderNote}</p>}

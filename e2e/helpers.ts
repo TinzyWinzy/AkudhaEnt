@@ -63,6 +63,15 @@ export async function stubApiWithUser(page: Page, user: StubUser, options: { meD
       if (body && typeof body === 'object' && 'catalogue' in body) serverCatalogue = body.catalogue;
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, catalogue: serverCatalogue }) });
     }
+    if (path === '/api/orders' && route.request().method() === 'POST') {
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 'order-1', orderRef: 'AK-TEST123', totalAmountUsd: 10 }) });
+    }
+    if (path === '/api/orders/order-1/payment-link') {
+      return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Card payments are being set up. Please order on WhatsApp.', configured: false }) });
+    }
+    if (/^\/api\/orders\/[^/]+\/status$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ orderRef: 'AK-TEST123', status: 'new', totalUnits: 2, totalAmountUsd: 10 }) });
+    }
     if (path === '/api/inventory/snapshot') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ catalogue: serverCatalogue }) });
     }

@@ -36,15 +36,28 @@ function savePendingOrders(payloads: WebsiteOrderPayload[]) {
   try { localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify(payloads.slice(-20))); } catch { /* in memory cart still works */ }
 }
 
-export async function saveWebsiteOrder(items: CartItem[]): Promise<{ orderRef?: string; queued: boolean }> {
-  const payload = buildOrderPayload(items);
+export async function createWebsiteOrder(items: CartItem[]): Promise<{ id: string; orderRef: string; totalAmountUsd: number }> {
+  const response = await apiFetch('/api/orders', { method: 'POST', body: JSON.stringify(buildOrderPayload(items)) });
+  if (!response.ok) throw new Error(await response.text().then(text => { try { return (JSON.parse(text) as { error?: string }).error ?? 'Order could not be saved'; } catch { return 'Order could not be saved'; } }));
+  const result = await response.json() as { id: string; orderRef: string; totalAmountUsd?: number };
+  if (!result.id || !result.orderRef) throw new Error('Order could not be saved');
+  return { id: result.id, orderRef: result.orderRef, totalAmountUsd: result.totalAmountUsd ?? cartTotalUsd(items) };
+}
+
+export async function createOrderPaymentLink(orderId: string): Promise<string> {
+  const response = await apiFetch(`/api/orders/${orderId}/payment-link`, { method: 'POST', body: JSON.stringify({ returnUrl: window.location.origin }) });
+  if (!response.ok) throw new Error(await response.text().then(text => { try { return (JSON.parse(text) as { error?: string }).error ?? 'Payment link could not be created'; } catch { return 'Payment link could not be created'; } }));
+  const result = await response.json() as { checkoutUrl: string };
+  if (!result.checkoutUrl) throw new Error('Payment link could not be created');
+  return result.checkoutUrl;
+}
+
+export async function saveWebsiteOrder(items: CartItem[]): Promise<{ orderRef?: string; id?: string; queued: boolean }> {
   try {
-    const response = await apiFetch('/api/orders', { method: 'POST', body: JSON.stringify(payload) });
-    if (!response.ok) throw new Error('order save failed');
-    const result = await response.json().catch(() => ({})) as { orderRef?: string };
-    return { orderRef: result.orderRef, queued: false };
+    const created = await createWebsiteOrder(items);
+    return { orderRef: created.orderRef, id: created.id, queued: false };
   } catch {
-    savePendingOrders([...loadPendingOrders(), payload]);
+    savePendingOrders([...loadPendingOrders(), buildOrderPayload(items)]);
     return { queued: true };
   }
 }

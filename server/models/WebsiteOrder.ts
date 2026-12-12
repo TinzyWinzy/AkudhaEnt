@@ -15,7 +15,14 @@ export interface IWebsiteOrder extends Document {
   totalAmountUsd?: number;
   customerNote?: string;
   source: string;
-  status: 'new' | 'fulfilled';
+  status: 'new' | 'fulfilled' | 'paid';
+  paidAt?: Date;
+  paymentReference?: string;
+  paymentLinkId?: string;
+  paymentCheckoutUrl?: string;
+  paymentShortUrl?: string;
+  paymentStatus?: string;
+  webhookEventIds?: string[];
   fulfilledBy?: string;
   fulfilledAt?: Date;
   createdAt?: Date;
@@ -41,7 +48,14 @@ const WebsiteOrderSchema = new Schema<IWebsiteOrder>(
     totalAmountUsd: { type: Number, min: 0 },
     customerNote: { type: String, trim: true, maxlength: 280 },
     source: { type: String, required: true, default: 'website-cart' },
-    status: { type: String, enum: ['new', 'fulfilled'], default: 'new', index: true },
+    status: { type: String, enum: ['new', 'fulfilled', 'paid'], default: 'new', index: true },
+    paidAt: { type: Date },
+    paymentReference: { type: String, trim: true },
+    paymentLinkId: { type: String, trim: true },
+    paymentCheckoutUrl: { type: String, trim: true },
+    paymentShortUrl: { type: String, trim: true },
+    paymentStatus: { type: String, trim: true },
+    webhookEventIds: { type: [String], default: [] },
     fulfilledBy: { type: String, trim: true },
     fulfilledAt: { type: Date },
   },

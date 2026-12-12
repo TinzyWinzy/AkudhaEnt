@@ -206,6 +206,8 @@ test('cart adds items and builds a WhatsApp order', async ({ page }) => {
   expect(decodeURIComponent(href ?? '')).toContain('Baobab Oil (100 ml) x 2 at $5.00 = $10.00');
   await expect(cart.getByText(/Total/i)).toBeVisible();
   await expect(cart.getByText('$10.00').first()).toBeVisible();
+  await cart.getByRole('button', { name: /Pay with Linkwa/i }).click();
+  await expect(cart.getByText(/Card payments are being set up/i)).toBeVisible();
 });
 
 test('mobile navigation More sheet reaches administrator operations', async ({ page }, testInfo) => {
