@@ -189,6 +189,23 @@ test('product range shows product photographs with printed labels', async ({ pag
   await expect(range.locator('img').first()).toHaveClass(/object-cover/);
 });
 
+test('cart adds items and builds a WhatsApp order', async ({ page }) => {
+  await stubApiWithUser(page, ADMIN_USER);
+  await page.goto('/');
+  await page.locator('#range').scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /Add Baobab Oil to cart/i }).click();
+  await page.getByRole('button', { name: /Add Baobab Oil to cart/i }).click();
+  await page.getByRole('button', { name: /Open cart, 2 items/i }).click();
+  const cart = page.getByRole('dialog', { name: /Your cart/i });
+  await expect(cart).toBeVisible();
+  await expect(cart.getByText(/2 items selected/i)).toBeVisible();
+  const orderLink = cart.getByRole('link', { name: /Order on WhatsApp/i });
+  const href = await orderLink.getAttribute('href');
+  expect(href).toContain('https://wa.me/263773662537?text=');
+  expect(href).toContain('Baobab%20Oil');
+  expect(decodeURIComponent(href ?? '')).toContain('Baobab Oil (100 ml) x 2');
+});
+
 test('mobile navigation More sheet reaches administrator operations', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-390', 'mobile navigation only exists on the phone project');
   await stubApiWithUser(page, ADMIN_USER);

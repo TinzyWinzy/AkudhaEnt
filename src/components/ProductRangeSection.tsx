@@ -1,7 +1,13 @@
 import { Reveal } from './Reveal';
+import type { ShopProductRef } from '../lib/shop';
+
+interface ProductRangeSectionProps {
+  onAdd?: (product: ShopProductRef) => void;
+}
 
 const products = [
   {
+    id: 'baobab-oil',
     name: 'Baobab Oil',
     botanical: 'Adansonia digitata Seed Oil',
     size: '100 ml',
@@ -10,6 +16,7 @@ const products = [
     accent: 'bg-[#71350f]',
   },
   {
+    id: 'kalahari-melon-oil',
     name: 'Kalahari Melon Oil',
     botanical: 'Citrullus lanatus Seed Oil',
     size: '100 ml',
@@ -18,6 +25,7 @@ const products = [
     accent: 'bg-[#07572f]',
   },
   {
+    id: 'mongongo-oil',
     name: 'Mongongo Oil',
     botanical: 'Schinziophyton rautanenii Kernel Oil',
     size: '100 ml',
@@ -26,6 +34,7 @@ const products = [
     accent: 'bg-[#9a6508]',
   },
   {
+    id: 'mafura-butter',
     name: 'Mafura Butter',
     botanical: 'Trichilia emetica Seed Butter',
     size: '250 g',
@@ -35,7 +44,7 @@ const products = [
   },
 ] as const;
 
-export function ProductRangeSection() {
+export function ProductRangeSection({ onAdd }: ProductRangeSectionProps) {
   return (
     <section id="range" className="bg-brand-soft px-5 py-20 sm:px-8 sm:py-28">
       <div className="mx-auto max-w-7xl">
@@ -76,6 +85,16 @@ export function ProductRangeSection() {
                   </div>
                   <p className="mt-2 text-sm italic text-ink-muted">{product.botanical}</p>
                   <p className="mt-3 leading-7 text-ink-muted">{product.note}</p>
+                  {onAdd && (
+                    <button
+                      type="button"
+                      onClick={() => onAdd(product)}
+                      aria-label={`Add ${product.name} to cart`}
+                      className="mt-4 inline-flex min-h-11 items-center rounded-control bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      Add to cart
+                    </button>
+                  )}
                 </div>
               </div>
               </article>
