@@ -1,4 +1,4 @@
-const CACHE_NAME = 'akudha-v6';
+const CACHE_NAME = 'akudha-v7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -53,3 +53,35 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Akudha update';
+  const options = {
+    body: data.body || 'Open Akudha for details.',
+    tag: data.tag || data.kind || 'akudha',
+    renotify: Boolean(data.renotify),
+    icon: '/icon.svg',
+    badge: '/icon.svg',
+    data: { url: data.url || '/app', kind: data.kind || 'akudha' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/app', self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin)) {
+        await client.focus();
+        if ('navigate' in client) await client.navigate(target);
+        return;
+      }
+    }
+    await clients.openWindow(target);
+  })());
+});
+

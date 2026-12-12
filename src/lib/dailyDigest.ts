@@ -29,6 +29,8 @@ export interface DailyDigest {
   batchesToday: number;
   rawUsedTodayKg: number;
   sachetsProducedToday: number;
+  packingByToday: Array<{ packedBy: string; units: number }>;
+  uncheckedBatchesToday: number;
   anomalousBatches: AnomalousBatchSummary[];
   totalVarianceUnits: number;
   dispatchedTotal: number;
@@ -75,6 +77,12 @@ export function buildDailyDigest({ harvests, batches, consignments, pendingCount
     .filter(record => Math.abs(record.varianceKg) > record.expectedKg * (BAG_VARIANCE_TOLERANCE_PERCENT / 100));
 
   const todayBatches = batches.filter(b => b.date_processed === date);
+  const packingByToday = Object.entries(todayBatches.reduce((totals, b) => {
+    const key = b.packed_by?.trim() || 'Not recorded';
+    totals[key] = (totals[key] ?? 0) + b.total_175ml_sachets_produced;
+    return totals;
+  }, {} as Record<string, number>)).map(([packedBy, units]) => ({ packedBy, units }));
+  const uncheckedBatchesToday = todayBatches.filter(b => !b.mixer_operator || !b.packed_by || !b.checked_by || !b.checked_into_storage).length;
   const anomalousBatches: AnomalousBatchSummary[] = batches
     .filter(b => b.is_anomalous)
     .map(b => {
@@ -110,6 +118,8 @@ export function buildDailyDigest({ harvests, batches, consignments, pendingCount
     batchesToday: todayBatches.length,
     rawUsedTodayKg: round2(todayBatches.reduce((sum, b) => sum + b.raw_weight_kg, 0)),
     sachetsProducedToday: todayBatches.reduce((sum, b) => sum + b.total_175ml_sachets_produced, 0),
+    packingByToday,
+    uncheckedBatchesToday,
     anomalousBatches,
     totalVarianceUnits: anomalousBatches.reduce((sum, b) => sum + b.varianceUnits, 0),
     dispatchedTotal,
@@ -133,6 +143,7 @@ export function digestFlags(digest: DailyDigest): string[] {
   if (digest.impossibleConsignments.length > 0) flags.push(`${digest.impossibleConsignments.length} consignments record more sold and returned than were dispatched.`);
   if (digest.vendorStockUnits < 0) flags.push(`Vendor stock is negative at ${digest.vendorStockUnits} units.`);
   if (digest.bagVarianceRecords.length > 0) flags.push(`${digest.bagVarianceRecords.length} intake records differ from the ${BAG_WEIGHT_KG} kg bag count by more than ${BAG_VARIANCE_TOLERANCE_PERCENT} percent.`);
+  if (digest.uncheckedBatchesToday > 0) flags.push(`${digest.uncheckedBatchesToday} batches today are missing mixer, packer, checker or storage check in details.`);
   if (digest.pendingSyncCount > 0) flags.push(`${digest.pendingSyncCount} records are still waiting to sync from this device.`);
   return flags;
 }

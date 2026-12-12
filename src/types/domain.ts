@@ -29,6 +29,22 @@ export interface ProcessingBatch {
   is_anomalous: boolean;
   waste_percentage: number;
   variance_note?: string;
+  mixer_operator?: string;
+  packed_by?: string;
+  checked_by?: string;
+  checked_into_storage?: boolean;
+}
+
+export interface StockCountRecord {
+  idempotent_uuid: string;
+  offline_created_at: string;
+  is_synced: boolean;
+  count_date: string;
+  raw_bags_counted: number;
+  raw_kg_counted: number;
+  finished_units_counted: number;
+  counted_by: string;
+  second_counter: string;
 }
 
 export interface OutboundConsignment {

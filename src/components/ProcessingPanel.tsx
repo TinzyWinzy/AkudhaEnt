@@ -4,24 +4,31 @@ import { Plus, AlertCircle, AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { ProcessingBatch, SyncPayload } from '../types';
 import { calculateYield } from '../lib/yield';
 import { validateVaultLimit } from '../lib/validation';
+import { TEAM_ROSTER } from '../constants';
 import { usePermission } from '../hooks/useAuth';
 import { PermissionGate } from './auth/PermissionGate';
 import { Role } from '../types/auth';
+import { StockCountPanel } from './StockCountPanel';
 
 interface ProcessingPanelProps {
   syncedBatches: ProcessingBatch[];
   rawPulpStockKg: number;
+  processedSachetsStock?: number;
   isOnline: boolean;
   onAddBatch: (batch: ProcessingBatch) => void;
   onQueueOffline: (payload: SyncPayload) => void;
   onAddLog: (text: string, type: 'info' | 'success' | 'warn' | 'error') => void;
 }
 
-export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAddBatch, onQueueOffline, onAddLog }: ProcessingPanelProps) {
+export function ProcessingPanel({ syncedBatches, rawPulpStockKg, processedSachetsStock = 0, isOnline, onAddBatch, onQueueOffline, onAddLog }: ProcessingPanelProps) {
   const { canEdit, canSee, role } = usePermission('processing');
   const [rawWeight, setRawWeight] = useState('25.0');
   const [sachetsProduced, setSachetsProduced] = useState('250');
   const [varianceNote, setVarianceNote] = useState('');
+  const [mixerOperator, setMixerOperator] = useState('Denzil');
+  const [packedBy, setPackedBy] = useState('Joe and Ivan');
+  const [checkedBy, setCheckedBy] = useState('Ivan');
+  const [checkedIntoStorage, setCheckedIntoStorage] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const yieldResult = calculateYield(parseFloat(rawWeight) || 0, parseInt(sachetsProduced) || 0);
@@ -64,6 +71,10 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
       is_anomalous: yieldResult.isAnomalous,
       waste_percentage: yieldResult.wastePercentage,
       ...(yieldResult.isAnomalous ? { variance_note: varianceNote.trim() } : {}),
+      mixer_operator: mixerOperator,
+      packed_by: packedBy,
+      checked_by: checkedBy,
+      checked_into_storage: checkedIntoStorage,
     };
 
     if (isOnline) {
@@ -90,6 +101,7 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
     setRawWeight('0');
     setSachetsProduced('0');
     setVarianceNote('');
+    setCheckedIntoStorage(false);
   };
 
   if (isStockOnly) {
@@ -197,6 +209,32 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
                   </div>
                 )}
               </div>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Mixer operator</label>
+                  <select value={mixerOperator} onChange={(e) => setMixerOperator(e.target.value)} aria-label="Mixer operator" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm bg-white focus:border-ochre-500 focus:outline-none">
+                    {TEAM_ROSTER.mixerOperators.map(name => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Packed by</label>
+                  <select value={packedBy} onChange={(e) => setPackedBy(e.target.value)} aria-label="Packed by" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm bg-white focus:border-ochre-500 focus:outline-none">
+                    {TEAM_ROSTER.packingBy.map(name => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Checked by</label>
+                  <select value={checkedBy} onChange={(e) => setCheckedBy(e.target.value)} aria-label="Checked by" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm bg-white focus:border-ochre-500 focus:outline-none">
+                    {TEAM_ROSTER.checkedBy.map(name => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <label className="mt-3 flex min-h-11 items-center gap-3 rounded-lg border border-charcoal-200 bg-charcoal-50 px-3 text-sm">
+                <input type="checkbox" checked={checkedIntoStorage} onChange={(e) => setCheckedIntoStorage(e.target.checked)} className="h-4 w-4 rounded border-charcoal-300 text-ochre-500 focus:ring-ochre-500" />
+                <span><strong>Checked into finished storage</strong> by the checker named above, with the counter present.</span>
+              </label>
             </div>
           </div>
 
@@ -207,6 +245,8 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, isOnline, onAdd
           </button>
         </form>
       )}
+
+      <StockCountPanel rawBalanceKg={rawPulpStockKg} sachetBalance={processedSachetsStock} onQueueOffline={onQueueOffline} onAddLog={onAddLog} />
 
       <div className="mt-8">
         <h4 className="font-display font-semibold text-charcoal-900 mb-4">Recent processing batches</h4>

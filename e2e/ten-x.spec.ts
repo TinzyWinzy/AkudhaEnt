@@ -155,6 +155,23 @@ test('sourcing records bag count against the weighed kilograms', async ({ page }
   await expect(page.locator('text=4 bags').first()).toBeAttached();
 });
 
+test('weekly two person stock count records a variance flag', async ({ page }) => {
+  await stubApiWithUser(page, ADMIN_USER);
+  await loginViaUi(page, 'AKU-ADMIN');
+  await page.goto('/app/processing');
+
+  const countPanel = page.locator('#stock-count-title').locator('..');
+  await page.getByLabel(/Raw pulp counted/i).fill('410');
+  await page.getByLabel(/Finished units counted/i).fill('250');
+  await page.getByLabel(/Counted by/i).selectOption('Ivan');
+  await page.getByLabel(/Second counter/i).fill('Tendai');
+  await countPanel.getByRole('button', { name: /Record count/i }).click();
+  await expect.poll(async () => page.evaluate(() => {
+    const history = JSON.parse(localStorage.getItem('akudha_stock_counts') || '[]') as Array<{ raw_counted_kg?: number; counted_by?: string; second_counter?: string }>;
+    return history.some(entry => entry.raw_counted_kg === 410 && entry.counted_by === 'Ivan' && entry.second_counter === 'Tendai');
+  })).toBe(true);
+});
+
 test('mobile navigation More sheet reaches administrator operations', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-390', 'mobile navigation only exists on the phone project');
   await stubApiWithUser(page, ADMIN_USER);

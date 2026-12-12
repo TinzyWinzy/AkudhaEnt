@@ -9,6 +9,7 @@ import inventoryRouter from './routes/inventory.js';
 import usersRouter from './routes/users.js';
 import opsRouter from './routes/ops.js';
 import artworksRouter from './routes/artworks.js';
+import pushRouter from './routes/push.js';
 import { env } from './config/env.js';
 import { authenticate, requireHub, requireRegion, requireRole } from './middleware/auth.js';
 import mongoose from 'mongoose';
@@ -31,6 +32,7 @@ apiRouter.use('/batches', requireRole('processing_admin', 'super_admin'), batche
 apiRouter.use('/consignments', requireRole('distribution_manager', 'super_admin'), requireHub(), consignmentsRouter);
 apiRouter.use('/sync', requireRole('field_coordinator', 'processing_admin', 'distribution_manager', 'super_admin'), syncRouter);
 apiRouter.use('/inventory/artworks', requireRole('processing_admin', 'distribution_manager', 'super_admin'), artworksRouter);
+apiRouter.use('/push', requireRole('processing_admin', 'distribution_manager', 'super_admin', 'field_coordinator'), pushRouter);
 apiRouter.use('/inventory', requireRole('processing_admin', 'distribution_manager', 'super_admin'), inventoryRouter);
 apiRouter.use('/users', requireRole('super_admin'), usersRouter);
 apiRouter.use('/ops', requireRole('processing_admin', 'distribution_manager', 'super_admin', 'field_coordinator'), opsRouter);

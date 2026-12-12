@@ -3,6 +3,7 @@ import { Boxes, ChevronDown, ClipboardList, Factory, Home, Leaf, LogOut, Menu, P
 import { Role, type UserClaims } from '../types/auth';
 import { APP_ROUTE_PATH, type AppRoute } from '../lib/appRoutes';
 import { CommandPalette } from './CommandPalette';
+import { disablePushNotifications, enablePushNotifications, pushSupportStatus, sendTestPushNotification } from '../lib/pushNotifications';
 
 interface AppShellProps {
   user: UserClaims;
@@ -72,6 +73,11 @@ export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout,
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pushOpen, setPushOpen] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
+  const pushSupport = pushSupportStatus();
+  const pushActive = pushSupport.supported && pushSupport.permission === 'granted' && localStorage.getItem('akudha-push-enabled') === '1';
   const accountRef = useRef<HTMLDivElement>(null);
   const destinations = destinationsFor(user);
   const mobilePrimary = destinations.length > 5 ? destinations.slice(0, 4) : destinations;
@@ -102,6 +108,13 @@ export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout,
     onNavigate(APP_ROUTE_PATH[item.route]);
   };
 
+  const runPush = async (work: () => Promise<void | string>, success: string) => {
+    setPushBusy(true); setPushMessage('');
+    try { const result = await work(); setPushMessage(typeof result === 'string' ? result : success); }
+    catch (error) { setPushMessage(error instanceof Error ? error.message : 'Push notification action failed.'); }
+    finally { setPushBusy(false); }
+  };
+
   return <div className="min-h-screen bg-canvas font-sans text-ink selection:bg-brand selection:text-white">
     <a href="#main-content" className="sr-only z-[100] rounded-control bg-ink px-4 py-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-xl">
@@ -111,6 +124,9 @@ export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout,
           <span><strong className="block font-display text-lg leading-tight">Akudha Operations</strong><span className="hidden text-sm text-ink-muted sm:block">{current.description}</span></span>
         </button>
         <div className="flex items-center gap-2 sm:gap-3">
+          <button type="button" aria-expanded={pushOpen} aria-haspopup="dialog" aria-label="Push notifications" onClick={() => setPushOpen(true)} className="relative grid min-h-11 w-11 place-items-center rounded-control border border-line bg-surface text-brand-strong hover:bg-surface-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand" title="Push notifications">
+            <span aria-hidden="true" className="text-lg leading-none">🔔</span>
+          </button>
           <button type="button" aria-expanded={paletteOpen} aria-haspopup="dialog" aria-label="Jump to workspace, Control K" onClick={() => setPaletteOpen(true)} className="flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand">
             <Search className="h-4 w-4 text-brand-strong" aria-hidden="true" />
             <span className="hidden md:inline">Jump to</span>
@@ -157,6 +173,22 @@ export function AppShell({ user, route, syncState, onNavigate, onSync, onLogout,
         {mobileMore.map(item => { const Icon = item.icon; return <button key={item.route} type="button" onClick={() => navigate(item)} className="flex min-h-14 w-full items-center gap-3 rounded-control px-3 text-left hover:bg-surface-muted"><Icon className="h-5 w-5 text-brand-strong" /><span><strong className="block">{item.label}</strong><span className="text-sm text-ink-muted">{item.description}</span></span></button>; })}
       </section>
     </div>}
+
+    {pushOpen && (
+      <div className="fixed inset-0 z-50 bg-ink/35 p-4 backdrop-blur-sm" onClick={() => setPushOpen(false)}>
+        <section role="dialog" aria-modal="true" aria-labelledby="push-title" className="dialog-enter absolute inset-x-3 bottom-3 rounded-surface border border-line bg-surface p-5 shadow-frost sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-24 sm:w-96 sm:-translate-x-1/2" onClick={event => event.stopPropagation()}>
+          <div className="flex items-start justify-between gap-3"><div><h2 id="push-title" className="font-display text-xl font-semibold">Push notifications</h2><p className="mt-1 text-sm leading-6 text-ink-muted">Get anomalous batches, failed sync, negative balances and count variances on this device, even when Akudha is not open.</p></div><button type="button" aria-label="Close push notifications" onClick={() => setPushOpen(false)} className="grid h-11 w-11 place-items-center rounded-control"><X className="h-5 w-5" /></button></div>
+          <div className="mt-4 space-y-3">
+            <button type="button" disabled={pushBusy || pushActive} onClick={() => void runPush(enablePushNotifications, 'Push notifications are on for this device.')} className="flex min-h-11 w-full items-center justify-center rounded-control bg-ink px-4 text-sm font-semibold text-white disabled:opacity-50">{pushActive ? 'Push notifications on' : pushBusy ? 'Working…' : 'Turn on push notifications'}</button>
+            {pushActive && <button type="button" disabled={pushBusy} onClick={() => void runPush(sendTestPushNotification, 'Test push sent.')} className="flex min-h-11 w-full items-center justify-center rounded-control border border-line px-4 text-sm font-semibold disabled:opacity-50">Send test notification</button>}
+            {pushActive && <button type="button" disabled={pushBusy} onClick={() => void runPush(disablePushNotifications, 'Push notifications are off for this device.')} className="flex min-h-11 w-full items-center justify-center rounded-control border border-line px-4 text-sm font-semibold text-status-danger disabled:opacity-50">Turn off</button>}
+            {!pushSupport.supported && <p className="text-sm text-status-danger">This browser does not support push. On iPhone, add Akudha to your home screen first.</p>}
+            {pushSupport.supported && !pushSupport.secure && <p className="text-sm text-status-danger">Push needs a secure HTTPS connection.</p>}
+            {pushMessage && <p role="status" className="text-sm leading-6 text-ink-muted">{pushMessage}</p>}
+          </div>
+        </section>
+      </div>
+    )}
 
     {paletteOpen && <CommandPalette
       destinations={destinations.map(item => ({ key: item.route, label: item.label, description: item.description, icon: item.icon }))}

@@ -47,6 +47,7 @@ export function OwnerDailyDigest({ harvests, batches, consignments, pendingCount
     ['Produced today', `${digest.sachetsProducedToday} sachets`],
     ['Vendor stock held', `${digest.vendorStockUnits} units`],
     ...(canSeePayout ? [['Harvester payouts total', usd(digest.payoutUsdTotal)] as [string, string]] : []),
+    ...(digest.packingByToday.length > 0 ? digest.packingByToday.map(item => [`Packed by ${item.packedBy}`, `${item.units} units`] as [string, string]) : []),
   ];
 
   return (

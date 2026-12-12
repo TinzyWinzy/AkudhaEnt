@@ -39,6 +39,15 @@ export const SYNC_LATENCY_OPTIONS = [
 
 export const BAG_WEIGHT_KG = 50;
 export const BAG_VARIANCE_TOLERANCE_PERCENT = 5;
+export const STOCK_COUNT_TOLERANCE_PERCENT = 3;
+
+export const TEAM_ROSTER = {
+  managerRecorder: 'Elvis (Ivan)',
+  mixerOperators: ['Denzil', 'Watmore', 'Tatenda', 'Kuda', 'Elvis (Ivan)'],
+  packingBy: ['Joe and Elvis (Ivan)', 'Ladies packing team', 'Joe and Elvis (Ivan) with ladies packing team'],
+  checkedBy: ['Elvis (Ivan)', 'Tendai'],
+  stockCounters: ['Elvis (Ivan)', 'Tendai', 'Joe', 'Denzil', 'Watmore', 'Tatenda', 'Kuda'],
+} as const;
 
 export const VAULT_BASELINE_RAW_PULP_KG = 400.0;
 export const VAULT_BASELINE_SACHETS = 250;
@@ -48,4 +57,5 @@ export const LOCALSTORAGE_KEYS = {
   SYNCED_BATCHES: 'akudha_synced_batches',
   SYNCED_CONSIGNMENTS: 'akudha_synced_consignments',
   OFFLINE_QUEUE: 'akudha_offline_queue',
+  STOCK_COUNTS: 'akudha_stock_counts',
 } as const;

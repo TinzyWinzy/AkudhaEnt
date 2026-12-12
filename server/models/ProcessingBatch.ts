@@ -11,6 +11,10 @@ export interface IProcessingBatch extends Document {
   operatorId: string;
   wastageLossPercentage: number;
   varianceNote?: string;
+  mixerOperator?: string;
+  packedBy?: string;
+  checkedBy?: string;
+  checkedIntoStorage?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -27,6 +31,10 @@ const ProcessingBatchSchema = new Schema<IProcessingBatch>(
     operatorId: { type: String, required: true, trim: true },
     wastageLossPercentage: { type: Number, default: 0 },
     varianceNote: { type: String, trim: true, maxlength: 280 },
+    mixerOperator: { type: String, trim: true },
+    packedBy: { type: String, trim: true },
+    checkedBy: { type: String, trim: true },
+    checkedIntoStorage: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
