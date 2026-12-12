@@ -11,6 +11,7 @@ const products = [
     name: 'Baobab Oil',
     botanical: 'Adansonia digitata Seed Oil',
     size: '100 ml',
+    priceUsd: 5,
     note: 'Nourishes skin and conditions hair.',
     artwork: '/images/range-baobab.webp',
     accent: 'bg-[#71350f]',
@@ -20,6 +21,7 @@ const products = [
     name: 'Kalahari Melon Oil',
     botanical: 'Citrullus lanatus Seed Oil',
     size: '100 ml',
+    priceUsd: 8,
     note: 'A lightweight botanical oil for skin and hair.',
     artwork: '/images/range-kalahari.webp',
     accent: 'bg-[#07572f]',
@@ -29,6 +31,7 @@ const products = [
     name: 'Mongongo Oil',
     botanical: 'Schinziophyton rautanenii Kernel Oil',
     size: '100 ml',
+    priceUsd: 5,
     note: 'A treasured botanical oil for skin and hair.',
     artwork: '/images/range-mongongo.webp',
     accent: 'bg-[#9a6508]',
@@ -37,7 +40,8 @@ const products = [
     id: 'mafura-butter',
     name: 'Mafura Butter',
     botanical: 'Trichilia emetica Seed Butter',
-    size: '250 g',
+    size: '50 g',
+    priceUsd: 3,
     note: 'A rich botanical butter for skin and hair.',
     artwork: '/images/range-mafura.webp',
     accent: 'bg-[#6f2215]',
@@ -82,6 +86,7 @@ export function ProductRangeSection({ onAdd }: ProductRangeSectionProps) {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="font-display text-2xl font-semibold">{product.name}</h3>
                     <span className="rounded-full bg-canvas px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink-muted">{product.size}</span>
+                    <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand-strong">${product.priceUsd}</span>
                   </div>
                   <p className="mt-2 text-sm italic text-ink-muted">{product.botanical}</p>
                   <p className="mt-3 leading-7 text-ink-muted">{product.note}</p>

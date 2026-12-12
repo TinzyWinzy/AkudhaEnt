@@ -7,6 +7,7 @@ import consignmentsRouter from '../../server/routes/consignments';
 import syncRouter from '../../server/routes/sync';
 import aiRouter from '../../server/routes/ai';
 import inventoryRouter from '../../server/routes/inventory';
+import ordersRouter from '../../server/routes/orders';
 import apiRouter from '../../server/app';
 import { demoAuth } from '../../server/middleware/auth';
 
@@ -20,6 +21,7 @@ function createTestApp() {
   app.use('/api/sync', syncRouter);
   app.use('/api/ai', aiRouter);
   app.use('/api/inventory', inventoryRouter);
+  app.use('/api/orders', ordersRouter);
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   return app;
 }
@@ -112,6 +114,23 @@ describe('API Integration Tests', () => {
     it('returns 503 offline when no database', async () => {
       const res = await request(app).post('/api/consignments').set('X-Akudha-Role', 'super_admin').send({ consignment_id: 'C-999', hub_id: 'HUB-HARARE', dispatcher_id: 'DIS-09', vendor_id: 'V-101', vendor_name: 'Test Vendor', sachets_dispatched: 10, sachets_returned_spoiled: 1, sachets_sold: 9, idempotent_uuid: 'consignment-test-1', offline_created_at: '2026-09-25T10:00:00.000Z', is_synced: false });
       expect(res.status).toBe(503);
+    });
+  });
+
+  describe('POST /api/orders', () => {
+    it('returns 503 offline for a valid priced website order', async () => {
+      const res = await request(app).post('/api/orders').send({ items: [{ name: 'Baobab Oil', size: '100 ml', qty: 2, priceUsd: 5 }] });
+      expect(res.status).toBe(503);
+    });
+
+    it('rejects an order with zero quantity', async () => {
+      const res = await request(app).post('/api/orders').send({ items: [{ name: 'Baobab Oil', size: '100 ml', qty: 0, priceUsd: 5 }] });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects unknown order fields', async () => {
+      const res = await request(app).post('/api/orders').send({ items: [{ name: 'Baobab Oil', size: '100 ml', qty: 1 }], hacked: true });
+      expect(res.status).toBe(400);
     });
   });
 

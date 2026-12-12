@@ -10,6 +10,7 @@ import { Terminal } from './Terminal';
 import { InventoryMaintenance } from './InventoryMaintenance';
 import type { useCatalogue } from '../hooks/useCatalogue';
 import { StaffAccessPanel } from './StaffAccessPanel';
+import { WebsiteOrdersPanel } from './WebsiteOrdersPanel';
 
 interface OperationsPageProps {
   offlineQueue: SyncPayload[];
@@ -26,6 +27,8 @@ export function OperationsPage({ offlineQueue, logs, onClearLogs, onExport, onRe
     <header className="max-w-3xl"><p className="text-sm font-semibold text-brand-strong">Administrator workspace</p><h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Operations and system health</h1><p className="mt-3 text-base leading-7 text-ink-muted">Review synchronization, inspect system activity and use protected maintenance tools.</p></header>
 
     <StaffAccessPanel />
+
+    <WebsiteOrdersPanel />
 
     <section aria-labelledby="maintenance-title"><div className="mb-4 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-control bg-brand-soft text-brand-strong"><ShieldCheck className="h-5 w-5" /></span><div><h2 id="maintenance-title" className="font-display text-2xl font-semibold">Maintenance tools</h2><p className="text-sm text-ink-muted">Actions in this section affect local operational data.</p></div></div>
       <div className="grid gap-3 md:grid-cols-3">

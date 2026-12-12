@@ -203,7 +203,9 @@ test('cart adds items and builds a WhatsApp order', async ({ page }) => {
   const href = await orderLink.getAttribute('href');
   expect(href).toContain('https://wa.me/263773662537?text=');
   expect(href).toContain('Baobab%20Oil');
-  expect(decodeURIComponent(href ?? '')).toContain('Baobab Oil (100 ml) x 2');
+  expect(decodeURIComponent(href ?? '')).toContain('Baobab Oil (100 ml) x 2 at $5.00 = $10.00');
+  await expect(cart.getByText(/Total/i)).toBeVisible();
+  await expect(cart.getByText('$10.00').first()).toBeVisible();
 });
 
 test('mobile navigation More sheet reaches administrator operations', async ({ page }, testInfo) => {

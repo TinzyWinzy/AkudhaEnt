@@ -56,6 +56,16 @@ export const stockCountPayloadSchema = z.object({
   is_synced: z.boolean().optional(),
 }).strict();
 
+export const websiteOrderPayloadSchema = z.object({
+  items: z.array(z.object({
+    name: z.string().trim().min(1).max(120),
+    size: z.string().trim().min(1).max(40),
+    qty: z.number().int().min(1).max(999),
+    priceUsd: z.number().nonnegative().max(1_000_000).optional(),
+  }).strict()).min(1).max(20),
+  customerNote: z.string().trim().max(280).optional(),
+}).strict();
+
 export const consignmentPayloadSchema = z.object({
   consignment_id: id,
   hub_id: id,

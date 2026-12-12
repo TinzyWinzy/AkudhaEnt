@@ -6,6 +6,8 @@ export { StockCountModel } from './StockCount.js';
 export type { IStockCount } from './StockCount.js';
 export { PushSubscriptionModel } from './PushSubscription.js';
 export type { IPushSubscription } from './PushSubscription.js';
+export { WebsiteOrderModel } from './WebsiteOrder.js';
+export type { IWebsiteOrder, WebsiteOrderItem } from './WebsiteOrder.js';
 export { VendorDispatchModel } from './VendorDispatch.js';
 export type { IVendorDispatch } from './VendorDispatch.js';
 export { UserModel, USER_ROLES } from './User.js';

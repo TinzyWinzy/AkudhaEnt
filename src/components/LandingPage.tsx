@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Droplets, Leaf, Mail, MapPin, Minus, Phone, Plus, ShieldCheck, ShoppingCart, Sparkles, Sprout, X } from 'lucide-react';
 import { ProductRangeSection } from './ProductRangeSection';
 import { Reveal } from './Reveal';
-import { addToCartItems, buildWhatsAppOrderUrl, setCartItemQty, type CartItem } from '../lib/shop';
+import { addToCartItems, buildWhatsAppOrderUrl, cartTotalUsd, drainPendingWebsiteOrders, saveWebsiteOrder, setCartItemQty, type CartItem } from '../lib/shop';
 
 const CART_STORAGE_KEY = 'akudha-cart';
 function loadCart(): CartItem[] {
@@ -22,6 +22,15 @@ const benefits = [
 export function LandingPage({ onGetStarted }: LandingPageProps) {
   const [cart, setCart] = useState<CartItem[]>(loadCart);
   const [cartOpen, setCartOpen] = useState(false);
+  const [orderNote, setOrderNote] = useState('');
+  const [savedSignature, setSavedSignature] = useState('');
+  const saveCurrentOrder = () => {
+    const signature = JSON.stringify(cart);
+    if (!signature || signature === savedSignature) return;
+    setSavedSignature(signature);
+    void saveWebsiteOrder(cart).then(result => setOrderNote(result.orderRef ? `Saved as order ${result.orderRef}.` : result.queued ? 'Saved on this device and will send when online.' : 'Order saved.'));
+  };
+  useEffect(() => { void drainPendingWebsiteOrders().catch(() => 0); }, []);
   useEffect(() => { try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); } catch { /* cart still works in memory */ } }, [cart]);
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
   return <div className="min-h-screen overflow-hidden bg-canvas text-ink">
@@ -59,15 +68,18 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               <ul className="mt-5 space-y-3">
                 {cart.map(item => (
                   <li key={item.id} className="flex items-center gap-3 rounded-control border border-line bg-canvas p-3">
-                    <div className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{item.name}</strong><span className="text-sm text-ink-muted">{item.size}</span></div>
+                    <div className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{item.name}</strong><span className="block text-sm text-ink-muted">{item.size} at ${((item.priceUsd ?? 0)).toFixed(2)}</span></div>
                     <button type="button" aria-label={`Decrease quantity of ${item.name}`} onClick={() => setCart(items => setCartItemQty(items, item.id, item.qty - 1))} className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-line bg-surface"><Minus className="h-4 w-4" /></button>
                     <span className="w-8 text-center font-semibold" aria-label={`Quantity ${item.qty}`}>{item.qty}</span>
                     <button type="button" aria-label={`Increase quantity of ${item.name}`} onClick={() => setCart(items => setCartItemQty(items, item.id, item.qty + 1))} className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-line bg-surface"><Plus className="h-4 w-4" /></button>
                   </li>
                 ))}
               </ul>
-              <a href={buildWhatsAppOrderUrl(cart)} target="_blank" rel="noreferrer" className="mt-5 flex min-h-12 items-center justify-center rounded-control bg-[#075e54] px-5 font-bold text-white hover:bg-[#128c7e]">Order on WhatsApp</a>
-              <p className="mt-3 text-sm leading-6 text-ink-muted">Akudha will confirm the price and delivery on WhatsApp before payment.</p>
+              <button type="button" onClick={saveCurrentOrder} className="mt-5 flex min-h-12 w-full items-center justify-center rounded-control border border-line px-5 font-bold text-ink hover:bg-surface-muted">Save order in Akudha</button>
+              <a href={buildWhatsAppOrderUrl(cart)} target="_blank" rel="noreferrer" onClick={saveCurrentOrder} className="mt-3 flex min-h-12 items-center justify-center rounded-control bg-[#075e54] px-5 font-bold text-white hover:bg-[#128c7e]">Order on WhatsApp</a>
+              <p className="mt-4 flex items-center justify-between text-base font-bold text-ink"><span>Total</span><span>${cartTotalUsd(cart).toFixed(2)}</span></p>
+              {orderNote && <p role="status" className="mt-3 text-sm leading-6 text-status-success">{orderNote}</p>}
+              <p className="mt-3 text-sm leading-6 text-ink-muted">Akudha will confirm delivery on WhatsApp before payment.</p>
             </>
           )}
         </section>

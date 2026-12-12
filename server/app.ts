@@ -10,6 +10,7 @@ import usersRouter from './routes/users.js';
 import opsRouter from './routes/ops.js';
 import artworksRouter from './routes/artworks.js';
 import pushRouter from './routes/push.js';
+import ordersRouter from './routes/orders.js';
 import { env } from './config/env.js';
 import { authenticate, requireHub, requireRegion, requireRole } from './middleware/auth.js';
 import mongoose from 'mongoose';
@@ -17,6 +18,7 @@ import mongoose from 'mongoose';
 const apiRouter = Router();
 
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/orders', ordersRouter);
 
 apiRouter.get('/health', (_req, res) => {
   res.json({

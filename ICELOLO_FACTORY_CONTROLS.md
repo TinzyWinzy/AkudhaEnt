@@ -58,6 +58,7 @@ Push notifications need a small amount of new work. The service worker in public
 5. Finished stock checked into storage, because this closes the largest control gap once the check in record exists.
 6. Print job recorded for more than a threshold number of copies, because repeated labels are the packaging fraud vector.
 7. Weekly physical count variance beyond 3 percent, because that is the agreed acceptable loss boundary.
+8. Every website cart order, because the customer order is saved in Akudha Operations with items, quantities and total, and Ivan or Tendai marks it fulfilled after packing and dispatch.
 
 ## Controls added on 11 December 2026
 
