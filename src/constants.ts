@@ -49,8 +49,8 @@ export const TEAM_ROSTER = {
   stockCounters: ['Elvis (Ivan)', 'Tendai', 'Joe', 'Denzil', 'Watmore', 'Tatenda', 'Kuda'],
 } as const;
 
-export const VAULT_BASELINE_RAW_PULP_KG = 400.0;
-export const VAULT_BASELINE_SACHETS = 250;
+export const VAULT_BASELINE_RAW_PULP_KG = 0;
+export const VAULT_BASELINE_SACHETS = 0;
 
 export const LOCALSTORAGE_KEYS = {
   SYNCED_HARVESTS: 'akudha_synced_harvests',

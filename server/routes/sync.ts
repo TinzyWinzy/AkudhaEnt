@@ -19,8 +19,8 @@ async function checkNegativeBalances(organizationId: string) {
   const rawUsedKg = batches.reduce((sum, b) => sum + b.inputRawWeightKg, 0);
   const sachetsProduced = batches.reduce((sum, b) => sum + b.outputSachetCount, 0);
   const sachetsDispatched = dispatches.reduce((sum, d) => sum + d.sachetsDispatched, 0);
-  const rawBalanceKg = 400 + rawReceivedKg - rawUsedKg;
-  const sachetBalance = 250 + sachetsProduced - sachetsDispatched;
+  const rawBalanceKg = rawReceivedKg - rawUsedKg;
+  const sachetBalance = sachetsProduced - sachetsDispatched;
   if (rawBalanceKg < 0) notify(organizationId, { title: 'Negative raw pulp balance', body: `Raw pulp balance is ${rawBalanceKg.toFixed(1)} kg. More was processed than received. Review intake and processing.`, url: '/app', tag: 'negative-raw-balance', kind: 'negative-balance' });
   if (sachetBalance < 0) notify(organizationId, { title: 'Negative finished stock balance', body: `Finished sachet balance is ${sachetBalance}. More was dispatched than produced. Review finished stock check in.`, url: '/app', tag: 'negative-sachet-balance', kind: 'negative-balance' });
   const vendorStockUnits = sachetsDispatched - dispatches.reduce((sum, d) => sum + d.sachetsSold, 0) - dispatches.reduce((sum, d) => sum + d.sachetsReturnedSpoiled, 0);

@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Plus, AlertCircle, EyeOff } from 'lucide-react';
 import { OutboundConsignment, SyncPayload } from '../types';
-import { INITIAL_VENDORS, INITIAL_HUBS, INITIAL_DISPATCHERS } from '../initialData';
 import { TARGET_MARGIN_MIN, TARGET_MARGIN_MAX, SACHET_RETAIL_PRICE, SACHET_VENDOR_COST } from '../constants';
 import { calculateVendorMargins, validateConsignment } from '../lib/margins';
 import { validateVaultLimit } from '../lib/validation';
@@ -21,12 +20,12 @@ interface DistributionPanelProps {
 
 export function DistributionPanel({ syncedConsignments, processedSachetsStock, isOnline, onAddConsignment, onQueueOffline, onAddLog }: DistributionPanelProps) {
   const { canEdit, canSee, role } = usePermission('distribution');
-  const [hubId, setHubId] = useState('HUB-HARARE');
-  const [dispatcherId, setDispatcherId] = useState('DIS-09');
-  const [vendorId, setVendorId] = useState('V-101');
-  const [dispatched, setDispatched] = useState('80');
-  const [returned, setReturned] = useState('2');
-  const [sold, setSold] = useState('75');
+  const [hubId, setHubId] = useState('');
+  const [dispatcherId, setDispatcherId] = useState('');
+  const [vendorName, setVendorName] = useState('');
+  const [dispatched, setDispatched] = useState('');
+  const [returned, setReturned] = useState('0');
+  const [sold, setSold] = useState('0');
   const [formError, setFormError] = useState<string | null>(null);
 
   const canCreate = canEdit('consignment_id');
@@ -39,10 +38,13 @@ export function DistributionPanel({ syncedConsignments, processedSachetsStock, i
     const d = parseInt(dispatched);
     const r = parseInt(returned);
     const s = parseInt(sold);
-    const vendorObj = INITIAL_VENDORS.find(v => v.vendor_id === vendorId);
 
     if (isNaN(d) || isNaN(r) || isNaN(s)) {
       setFormError('Distribution fields must contain valid whole numbers.');
+      return;
+    }
+    if (!hubId.trim() || !dispatcherId.trim() || !vendorName.trim()) {
+      setFormError('Complete hub, dispatcher and vendor.');
       return;
     }
 
@@ -60,11 +62,11 @@ export function DistributionPanel({ syncedConsignments, processedSachetsStock, i
     }
 
     const newConsignment: OutboundConsignment = {
-      consignment_id: `C-${Math.floor(100 + Math.random() * 900)}`,
-      hub_id: hubId,
-      dispatcher_id: dispatcherId,
-      vendor_id: vendorId,
-      vendor_name: vendorObj?.name || 'Unknown Vendor',
+      consignment_id: `C-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+      hub_id: hubId.trim(),
+      dispatcher_id: dispatcherId.trim(),
+      vendor_id: `V-${vendorName.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'VENDOR'}`,
+      vendor_name: vendorName.trim(),
       sachets_dispatched: d,
       sachets_returned_spoiled: r,
       sachets_sold: s,
@@ -88,7 +90,7 @@ export function DistributionPanel({ syncedConsignments, processedSachetsStock, i
       onAddLog(`ServiceWorker: Intercepted offline dispatch. UUID: ${newConsignment.idempotent_uuid.substring(0, 8)}`, 'warn');
     }
 
-    onAddLog(`Outbound Dispatched: Sent ${d} units to ${vendorObj?.name || 'Vendor'}.`, 'success');
+    onAddLog(`Outbound Dispatched: Sent ${d} units to ${vendorName.trim()}.`, 'success');
     setDispatched('0');
     setReturned('0');
     setSold('0');
@@ -152,24 +154,15 @@ export function DistributionPanel({ syncedConsignments, processedSachetsStock, i
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Depot Hub *</label>
-            <select value={hubId} onChange={(e) => setHubId(e.target.value)}
-              className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm bg-white focus:border-ochre-500 focus:outline-none">
-              {INITIAL_HUBS.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
-            </select>
+            <input type="text" value={hubId} onChange={(e) => setHubId(e.target.value)} placeholder="Enter hub" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
           </div>
           <div>
             <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Dispatcher *</label>
-            <select value={dispatcherId} onChange={(e) => setDispatcherId(e.target.value)}
-              className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm bg-white focus:border-ochre-500 focus:outline-none">
-              {INITIAL_DISPATCHERS.map(d => <option key={d.id} value={d.id}>{d.id} - {d.name}</option>)}
-            </select>
+            <input type="text" value={dispatcherId} onChange={(e) => setDispatcherId(e.target.value)} placeholder="Staff ID or name" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Micro-Vendor *</label>
-            <select value={vendorId} onChange={(e) => setVendorId(e.target.value)}
-              className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm bg-white focus:border-ochre-500 focus:outline-none">
-              {INITIAL_VENDORS.map(v => <option key={v.vendor_id} value={v.vendor_id}>{v.vendor_id} - {v.name}</option>)}
-            </select>
+            <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Vendor *</label>
+            <input type="text" value={vendorName} onChange={(e) => setVendorName(e.target.value)} placeholder="Enter vendor name" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
           </div>
           <div>
             <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Dispatched *</label>

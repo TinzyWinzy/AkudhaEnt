@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Leaf } from 'lucide-react';
 import { HarvesterRecord, OutboundConsignment, ProcessingBatch, SyncPayload } from './types';
-import { HISTORICAL_BATCHES, HISTORICAL_CONSIGNMENTS, HISTORICAL_HARVESTS } from './initialData';
+// Operational records start empty. Nothing is pre-populated with sample data.
 import { LOCALSTORAGE_KEYS } from './constants';
 import { useIndexedDbCache, useInventory, useLogging } from './hooks';
 import { AppShell } from './components/AppShell';
@@ -33,9 +33,9 @@ function PanelFallback() {
 export default function App() {
   const { user, loading: authLoading, login, loginDemo, logout } = useAuth();
   const { pathname, navigate } = usePathname();
-  const [syncedHarvests, setSyncedHarvests] = useIndexedDbCache<HarvesterRecord[]>(LOCALSTORAGE_KEYS.SYNCED_HARVESTS, HISTORICAL_HARVESTS);
-  const [syncedBatches, setSyncedBatches] = useIndexedDbCache<ProcessingBatch[]>(LOCALSTORAGE_KEYS.SYNCED_BATCHES, HISTORICAL_BATCHES);
-  const [syncedConsignments, setSyncedConsignments] = useIndexedDbCache<OutboundConsignment[]>(LOCALSTORAGE_KEYS.SYNCED_CONSIGNMENTS, HISTORICAL_CONSIGNMENTS);
+  const [syncedHarvests, setSyncedHarvests] = useIndexedDbCache<HarvesterRecord[]>(LOCALSTORAGE_KEYS.SYNCED_HARVESTS, []);
+  const [syncedBatches, setSyncedBatches] = useIndexedDbCache<ProcessingBatch[]>(LOCALSTORAGE_KEYS.SYNCED_BATCHES, []);
+  const [syncedConsignments, setSyncedConsignments] = useIndexedDbCache<OutboundConsignment[]>(LOCALSTORAGE_KEYS.SYNCED_CONSIGNMENTS, []);
   const [offlineQueue, setOfflineQueue] = useIndexedDbCache<SyncPayload[]>(LOCALSTORAGE_KEYS.OFFLINE_QUEUE, []);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [serverAvailable, setServerAvailable] = useState<boolean | null>(null);
@@ -161,12 +161,12 @@ export default function App() {
   }, [addLog, setOfflineQueue, syncedHarvests]);
 
   const handleResetData = useCallback(() => {
-    if (!confirm('Reset this device to the initial demonstration records?')) return;
-    setSyncedHarvests(HISTORICAL_HARVESTS);
-    setSyncedBatches(HISTORICAL_BATCHES);
-    setSyncedConsignments(HISTORICAL_CONSIGNMENTS);
+    if (!confirm('Clear locally held sourcing, processing, distribution and queue records on this device? Server records are not deleted.')) return;
+    setSyncedHarvests([]);
+    setSyncedBatches([]);
+    setSyncedConsignments([]);
     setOfflineQueue([]);
-    addLog('Local demonstration records restored.', 'info');
+    addLog('Local records cleared. Server records were not changed.', 'info');
   }, [addLog, setOfflineQueue, setSyncedBatches, setSyncedConsignments, setSyncedHarvests]);
 
   const handleClearQueueLogs = useCallback(() => {

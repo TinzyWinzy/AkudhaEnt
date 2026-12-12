@@ -2,7 +2,6 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Plus, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { HarvesterRecord, SyncPayload, QualityGrade } from '../types';
-import { INITIAL_HARVESTERS } from '../initialData';
 import { BAG_WEIGHT_KG, ZIM_REGIONS, ETHICAL_BASE_PRICES } from '../constants';
 import { validateEthicalPayout } from '../lib/pricing';
 import { useAuth, usePermission } from '../hooks/useAuth';
@@ -20,12 +19,13 @@ interface SourcingPanelProps {
 export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueOffline, onAddLog }: SourcingPanelProps) {
   const { user } = useAuth();
   const { canEdit, isSuperAdmin } = usePermission('sourcing');
-  const [harvesterId, setHarvesterId] = useState('H-001');
-  const [region, setRegion] = useState(user?.region ?? 'Chimanimani');
-  const [weight, setWeight] = useState('45.0');
+  const [harvesterId, setHarvesterId] = useState('');
+  const [harvesterName, setHarvesterName] = useState('');
+  const [region, setRegion] = useState(user?.region || 'Chimanimani');
+  const [weight, setWeight] = useState('');
   const [bagCount, setBagCount] = useState('');
   const [grade, setGrade] = useState<QualityGrade>(QualityGrade.A);
-  const [payout, setPayout] = useState('67.50');
+  const [payout, setPayout] = useState('');
   const [autoPrice, setAutoPrice] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -50,12 +50,12 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
     e.preventDefault();
     setFormError(null);
 
-    const harvester = INITIAL_HARVESTERS.find(h => h.id === harvesterId);
     const w = parseFloat(weight);
     const p = parseFloat(payout);
 
-    if (!harvesterId || !region || isNaN(w) || isNaN(p)) {
-      setFormError('Complete the harvester, region, weight and payout fields.');
+    if (!harvesterId.trim() || !harvesterName.trim() || !region || isNaN(w) || isNaN(p)) {
+      const missing = [!harvesterId.trim() ? 'harvester ID' : '', !harvesterName.trim() ? 'harvester name' : '', !region ? 'region' : '', isNaN(w) ? 'weight' : '', isNaN(p) ? 'payout' : ''].filter(Boolean).join(', ');
+      setFormError(`Complete the harvester, region, weight and payout fields. Missing ${missing}.`);
       onAddLog('Harvest could not be saved because required details were missing.', 'error');
       return;
     }
@@ -77,8 +77,8 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
     }
 
     const newRecord: HarvesterRecord = {
-      harvester_id: harvesterId,
-      harvester_name: harvester?.name || 'Unknown',
+      harvester_id: harvesterId.trim(),
+      harvester_name: harvesterName.trim(),
       region,
       raw_weight_kg: w,
       ...(bags ? { bag_count: bags } : {}),
@@ -104,9 +104,9 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
       onAddLog(`ServiceWorker: Intercepted offline POST. Indexed payload idempotently with UUID ${newRecord.idempotent_uuid.substring(0, 8)}`, 'warn');
     }
 
-    setWeight('0');
+    setWeight('');
     setBagCount('');
-    setPayout('0.00');
+    setPayout('');
     onAddLog(`Inbound Sourced: Successfully recorded ${w} kg harvested in ${region}.`, 'success');
   };
 
@@ -142,12 +142,11 @@ export function SourcingPanel({ syncedHarvests, isOnline, onAddHarvest, onQueueO
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Harvester Profile ID *</label>
-              <select value={harvesterId} onChange={(e) => setHarvesterId(e.target.value)}
-                className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm bg-white focus:border-ochre-500 focus:outline-none">
-                {INITIAL_HARVESTERS.map(h => (
-                  <option key={h.id} value={h.id}>{h.id} - {h.name} ({h.region})</option>
-                ))}
-              </select>
+              <input type="text" value={harvesterId} onChange={(e) => setHarvesterId(e.target.value)} placeholder="Enter harvester ID" aria-label="Harvester Profile ID" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Harvester Name *</label>
+              <input type="text" value={harvesterName} onChange={(e) => setHarvesterName(e.target.value)} placeholder="Enter harvester name" aria-label="Harvester Name" className="w-full rounded-lg border border-charcoal-200 px-3 py-2 text-sm focus:border-ochre-500 focus:outline-none" />
             </div>
             <div>
               <label className="block text-xs font-bold text-charcoal-700 uppercase tracking-wider mb-1">Harvest Sourcing Region *</label>

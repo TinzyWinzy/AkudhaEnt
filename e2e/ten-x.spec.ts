@@ -116,6 +116,13 @@ test('receiving stock in inventory writes a movement receipt', async ({ page }) 
 test('anomalous processing batch needs a variance reason before it saves', async ({ page }) => {
   await stubApiWithUser(page, ADMIN_USER);
   await loginViaUi(page, 'AKU-ADMIN');
+  await page.goto('/app/sourcing');
+  await page.getByLabel(/Harvester Profile ID/i).fill('H-001');
+  await page.getByLabel(/Harvester Name/i).fill('Test harvester');
+  await page.getByLabel(/Raw sourced weight/i).fill('100');
+  await expect.poll(async () => page.locator('input[disabled]').last().inputValue()).toBe('150.00');
+  await page.locator('#harvest-transaction-form').getByRole('button', { name: /Record harvest/i }).click();
+  await expect(page.locator('span').filter({ hasText: /1 records/i }).first()).toBeAttached();
   await page.goto('/app/processing');
 
   await page.getByLabel(/Raw pulp weight/i).fill('10');

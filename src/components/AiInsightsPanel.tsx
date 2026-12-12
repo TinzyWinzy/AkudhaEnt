@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Brain, Lightbulb, TrendingUp, AlertTriangle, RefreshCw } from 'lucide-react';
-import { INITIAL_HUBS } from '../initialData';
 
 interface AnomalyResult {
   isAnomalous: boolean;
@@ -19,11 +18,11 @@ interface HubRecommendation {
 }
 
 export function AiInsightsPanel() {
-  const [hubId, setHubId] = useState('HUB-HARARE');
-  const [stock, setStock] = useState('500');
-  const [vendors, setVendors] = useState('10');
-  const [salesHistory, setSalesHistory] = useState('250,300,280');
-  const [temp, setTemp] = useState('32');
+  const [hubId, setHubId] = useState('');
+  const [stock, setStock] = useState('');
+  const [vendors, setVendors] = useState('');
+  const [salesHistory, setSalesHistory] = useState('');
+  const [temp, setTemp] = useState('');
   const [weather, setWeather] = useState('sunny');
 
   const [anomalyResult, setAnomalyResult] = useState<AnomalyResult | null>(null);
@@ -66,7 +65,7 @@ export function AiInsightsPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           hubId,
-          hubName: INITIAL_HUBS.find(h => h.id === hubId)?.name || hubId,
+          hubName: hubId,
           currentSachetStock: parseInt(stock) || 0,
           vendorCount: parseInt(vendors) || 0,
           recentWeeklySales: sales,
@@ -110,7 +109,7 @@ export function AiInsightsPanel() {
             Detects yield deviations &gt;15% and enriches flagged batches with Gemini root-cause analysis.
           </p>
           <div className="bg-charcoal-50 rounded-lg p-3 border border-charcoal-200 mb-3 text-xs space-y-1">
-            <p><strong>Demo:</strong> 25kg input, 180 sachets output (7.2 ratio, 28% below average)</p>
+            <p>Runs against a real processing batch you enter. The rules based check runs first and AI enrichment is optional.</p>
           </div>
           <button
             onClick={runAnomalyCheck}
@@ -157,9 +156,7 @@ export function AiInsightsPanel() {
           <div className="grid grid-cols-2 gap-2 mb-3 text-xs">
             <div>
               <label className="block text-[10px] font-bold uppercase text-charcoal-700 mb-0.5">Hub</label>
-              <select value={hubId} onChange={e => setHubId(e.target.value)} className="w-full rounded border border-charcoal-200 px-2 py-1 text-xs">
-                {INITIAL_HUBS.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
-              </select>
+              <input type="text" value={hubId} onChange={e => setHubId(e.target.value)} className="w-full rounded border border-charcoal-200 px-2 py-1 text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-charcoal-700 mb-0.5">Stock</label>
@@ -185,7 +182,7 @@ export function AiInsightsPanel() {
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-charcoal-700 mb-0.5">Sales (CSV)</label>
-              <input type="text" value={salesHistory} onChange={e => setSalesHistory(e.target.value)} className="w-full rounded border border-charcoal-200 px-2 py-1 text-xs" placeholder="250,300,280" />
+              <input type="text" value={salesHistory} onChange={e => setSalesHistory(e.target.value)} className="w-full rounded border border-charcoal-200 px-2 py-1 text-xs" placeholder="comma separated daily totals" />
             </div>
           </div>
 

@@ -22,8 +22,8 @@ interface ProcessingPanelProps {
 
 export function ProcessingPanel({ syncedBatches, rawPulpStockKg, processedSachetsStock = 0, isOnline, onAddBatch, onQueueOffline, onAddLog }: ProcessingPanelProps) {
   const { canEdit, canSee, role } = usePermission('processing');
-  const [rawWeight, setRawWeight] = useState('25.0');
-  const [sachetsProduced, setSachetsProduced] = useState('250');
+  const [rawWeight, setRawWeight] = useState('');
+  const [sachetsProduced, setSachetsProduced] = useState('');
   const [varianceNote, setVarianceNote] = useState('');
   const [mixerOperator, setMixerOperator] = useState('Denzil');
   const [packedBy, setPackedBy] = useState('Joe and Ivan');
@@ -98,8 +98,8 @@ export function ProcessingPanel({ syncedBatches, rawPulpStockKg, processedSachet
       onAddLog(`Transformation Bridge: Success. Processed ${rawInput} kg pulp into ${sachets} sachets.`, 'success');
     }
 
-    setRawWeight('0');
-    setSachetsProduced('0');
+    setRawWeight('');
+    setSachetsProduced('');
     setVarianceNote('');
     setCheckedIntoStorage(false);
   };
